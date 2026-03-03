@@ -1,0 +1,29 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+*.egg
+
+# Virtual environment
+venv/
+.venv/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Test/cache
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Logs (sample data kept, runtime logs excluded)
+logs/
+
+# OS
+.DS_Store
+Thumbs.db
