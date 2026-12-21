@@ -145,7 +145,18 @@ Why some of these could fail:
 
 ## Smoke test and changes before the explore run
 
-(To be filled in.)
+**Reproduction check (code only).** `soul_timing.py` was run on explore seeds 0-1 with only
+the four v5-twin conditions (`no_soul`, `blank`, `dead_100`, `mix_10`), whose results are
+already known from v5. All 240 rows and 8400 values equalled v5's explore CSV exactly. A
+copy of those rows with one value nudged by 1e-12 failed the check, so the check is not
+vacuous.
+
+**Smoke test (seed 9999, all 12 conditions, blind).** The smoke run prints only timing and
+whether each world is alive at the end, not results. Every world ran 3000 ticks and was
+alive at the end. Worlds took 8-14 seconds each, 133 seconds of one core per seed, under
+the 300-second shrink rule, so the seed sets stay at 0-29 and 2000-2059.
+
+No changes were made to the design or the predictions.
 
 ## Explore result (seeds 0-29)
 
