@@ -1,11 +1,12 @@
-"""Watch the v4 soul experiment live in pygame.
+"""Watch the v4 or v5 soul experiment live in pygame.
 
-Each world runs the same code as soul_fullsim.py and keeps its own random stream, so a
-seed you watch here plays out exactly as it did in the experiment.
+Each world runs the same code as soul_fullsim.py (v4) or soul_harsh.py (v5) and keeps its
+own random stream, so a seed you watch here plays out exactly as it did in the experiment.
 
-  python experiments/soul_viewer.py                          # one world, condition 'parent'
+  python experiments/soul_viewer.py                          # v4, one world, condition 'parent'
   python experiments/soul_viewer.py --condition blank --seed 3
   python experiments/soul_viewer.py --compare blank parent   # side by side, same seed
+  python experiments/soul_viewer.py --sim v5 --compare dead_10 stardust_100
 
 Keys
   Space        pause / resume
@@ -30,7 +31,9 @@ import pygame
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import soul_fullsim as sf  # noqa: E402  (also puts the repo root on sys.path)
+import soul_fullsim as sf  # noqa: E402  (also puts the repo root on sys.path; --sim v5 swaps it)
+
+TITLE = "DigiSoup v4: souls in the full sim"
 
 W, H = 1500, 830
 FPS = 30
@@ -45,8 +48,9 @@ OLD_EDGE = (246, 214, 90)
 NEUTRAL = (46, 48, 58)
 GOOD = (84, 214, 118)
 BAD = (240, 70, 60)
+BLIGHT_EDGE = (255, 140, 50)
 ZONE_COLOURS = {"fertile": (32, 74, 44), "hot": (92, 46, 30), "cold": (30, 50, 92),
-                "toxic": (108, 34, 122)}
+                "toxic": (108, 34, 122), "blight": (78, 84, 30)}
 WORLD_COLOURS = [(120, 200, 255), (255, 170, 90)]
 # Same colours as src/visualiser.py, so the critters look like they always have.
 TYPE_COLOURS = {
@@ -59,7 +63,7 @@ MODES = ["type", "caution", "fear", "old fear", "energy"]
 MODE_HELP = {  # title, low end, high end
     "type": ("behaviour type", None, None),
     "caution": ("caution (rises with pain)", "calm", "wary"),
-    "fear": ("fear of the toxic zone", "none", "strong"),
+    "fear": ("fear of the toxic zone(s)", "none", "strong"),
     "old fear": ("fear of the old toxic spot", "none", "strong"),
     "energy": ("energy", "low", "full (300)"),
 }
@@ -72,7 +76,23 @@ DESCRIPTIONS = {
     "reincarnated": "children get the soul of one recently dead critter",
     "reincarnated_many": "children get a blend of 5 recently dead souls",
     "other_world": "children get dead souls from a different world",
+    "dead_1": "children get the soul of one recently dead critter",
+    "dead_10": "children get a blend of 10 recently dead souls",
+    "dead_100": "children get a blend of 100 recently dead souls",
+    "strangers_100": "10 local dead souls + 90 from critters of another world",
+    "stardust_100": "10 local dead souls + 90 star souls",
+    "stars_100": "100 star souls: nothing that ever lived",
 }
+DONOR_CONDITIONS = {"other_world": "parent", "strangers_100": "blank"}
+
+
+def toxics_of(w):
+    return getattr(w, "toxics", [w.toxic])
+
+
+def toxic_fear(c, w):
+    zones = toxics_of(w)
+    return sum(fear_of(c, z, w.scale) for z in zones) / len(zones)
 
 
 def lerp(a, b, t):
@@ -139,7 +159,7 @@ class Viewer:
     def __init__(self, args):
         pygame.init()
         self.screen = pygame.display.set_mode((W, H))
-        pygame.display.set_caption("DigiSoup v4: souls in the full sim")
+        pygame.display.set_caption(TITLE)
         self.clock = pygame.time.Clock()
         self.fs = pygame.font.SysFont("consolas", 13)
         self.fm = pygame.font.SysFont("consolas", 15)
@@ -172,17 +192,17 @@ class Viewer:
             self.infos = [(795, 55, 690)]
             self.px, self.pw = 795, 690
 
-    def donor_for(self, seed):
+    def donor_for(self, seed, cond):
         if seed not in self.donors:
             saved = random.getstate()
-            donor = sf.World(seed + 500_000, "parent", record_snapshots=True)
+            donor = sf.World(seed + 500_000, DONOR_CONDITIONS[cond], record_snapshots=True)
             for t in range(sf.TOTAL_TICKS):
                 donor.step()
                 if t % 30 == 0:
                     self.pump_quit()
                     if self.quit:
                         break
-                    self.overlay(f"Raising souls in another world for 'other_world'... "
+                    self.overlay(f"Raising souls in another world for '{cond}'... "
                                  f"tick {t} / {sf.TOTAL_TICKS}", t / sf.TOTAL_TICKS)
             random.setstate(saved)
             self.donors[seed] = donor.snapshots
@@ -191,12 +211,12 @@ class Viewer:
     def restart(self):
         self.runs = []
         for cond in self.conditions:
-            donor = self.donor_for(self.seed) if cond == "other_world" else None
+            donor = self.donor_for(self.seed, cond) if cond in DONOR_CONDITIONS else None
             if self.quit:
                 return
             self.runs.append(Run(self.seed, cond, donor))
         self.selected = self.selected_death = None
-        self.announced_change = self.announced_end = False
+        self.announced_change = self.announced_end = self.blight_shown = False
         self.banner = None
         for r in self.runs:
             r.refresh_average_soul()
@@ -209,8 +229,13 @@ class Viewer:
         t = self.runs[0].world.tick
         if t >= sf.CHANGE_AT and not self.announced_change:
             self.announced_change = True
-            self.show_banner("The world changed: the toxic zone moved, and the old toxic spot "
+            self.show_banner("The world changed: a toxic zone moved, and its old spot "
                              "is now fertile ground.")
+        elif getattr(self.runs[0].world, "blight_active", False) and not self.blight_shown:
+            self.blight_shown = True
+            self.show_banner("Blight! The blight zone turns deadly for 25 ticks.", 2.5)
+        if not getattr(self.runs[0].world, "blight_active", False):
+            self.blight_shown = False
         if t >= sf.TOTAL_TICKS and not self.announced_end:
             self.announced_end = True
             self.paused = True
@@ -302,10 +327,10 @@ class Viewer:
             return lerp((92, 96, 108), (255, 84, 60), c.caution / 0.5)
         if mode == "energy":
             return lerp((70, 30, 30), (90, 255, 120), c.energy / 300)
-        zone = w.toxic if mode == "fear" else w.old_spot
-        if zone is None or not w.souls_on:
+        if not w.souls_on or (mode == "old fear" and w.old_spot is None):
             return (92, 96, 108)
-        return lerp((92, 96, 108), (255, 224, 70), -fear_of(c, zone, w.scale) / 1.5)
+        fear = toxic_fear(c, w) if mode == "fear" else fear_of(c, w.old_spot, w.scale)
+        return lerp((92, 96, 108), (255, 224, 70), -fear / 1.5)
 
     def dashed_rect(self, rect, colour, dash=8):
         x0, y0, x1, y1 = rect.left, rect.top, rect.right, rect.bottom
@@ -332,9 +357,18 @@ class Viewer:
             pygame.draw.rect(s, BG, self.zone_rect(rect, z), 1)
         for fx, fy in w.food_items():
             s.fill(FOOD, (int(rect.x + fx * k) - 1, int(rect.y + fy * k) - 1, 2, 2))
-        tr = self.zone_rect(rect, w.toxic)
-        pygame.draw.rect(s, TOXIC_EDGE, tr, 3)
-        self.text(self.fs, "TOXIC", (tr.x + 6, tr.y + 5), TOXIC_EDGE)
+        for z in toxics_of(w):
+            tr = self.zone_rect(rect, z)
+            pygame.draw.rect(s, TOXIC_EDGE, tr, 3)
+            self.text(self.fs, "TOXIC", (tr.x + 6, tr.y + 5), TOXIC_EDGE)
+        if hasattr(w, "blight"):
+            br = self.zone_rect(rect, w.blight)
+            if w.blight_active:
+                pygame.draw.rect(s, BAD, br, 4)
+                self.text(self.fs, "BLIGHT!", (br.x + 6, br.y + 5), BAD)
+            else:
+                self.dashed_rect(br.inflate(-4, -4), BLIGHT_EDGE)
+                self.text(self.fs, "blight (calm)", (br.x + 6, br.y + 5), BLIGHT_EDGE)
         if w.old_spot is not None:
             orr = self.zone_rect(rect, w.old_spot)
             self.dashed_rect(orr.inflate(-4, -4), OLD_EDGE)
@@ -364,10 +398,12 @@ class Viewer:
             zy, zx = divmod(z, sf.ZONE_COLS)
             r = pygame.Rect(x + zx * cell, y + zy * cell, cell - 2, cell - 2)
             pygame.draw.rect(self.screen, memory_colour(mem[z] / peak) if mem else NEUTRAL, r)
-            if z == w.toxic:
+            if z in toxics_of(w):
                 pygame.draw.rect(self.screen, TOXIC_EDGE, r, 2)
             elif z == w.old_spot:
                 pygame.draw.rect(self.screen, OLD_EDGE, r, 2)
+            elif z == getattr(w, "blight", None):
+                pygame.draw.rect(self.screen, BLIGHT_EDGE, r, 2)
         y += sf.ZONE_COLS * cell + 2
         pygame.draw.rect(self.screen, BAD, (x, y + 4, 9, 9))
         self.text(self.fs, "bad", (x + 13, y), DIM)
@@ -387,7 +423,7 @@ class Viewer:
         self.text(self.fs, f"seed {run.seed}", (x + width - 230, y + 8), DIM)
         y0 = y
         y += 30
-        self.text(self.fs, DESCRIPTIONS[run.condition], (x, y), DIM)
+        self.text(self.fs, DESCRIPTIONS.get(run.condition, ""), (x, y), DIM)
         y += 22
         n = len(w.critters)
         energy = sum(c.energy for c in w.critters) / n if n else 0
@@ -399,12 +435,14 @@ class Viewer:
             (f"tick {w.tick} / {sf.TOTAL_TICKS}", TEXT),
             (phase_label(w.tick), DIM),
             (f"critters {n}  food {w.food_count}  energy {energy:.0f}", TEXT),
-            (f"in toxic zone  {pct(tox)}", TEXT),
+            (f"in toxic zone{'s' if len(toxics_of(w)) > 1 else ' '} {pct(tox)}", TEXT),
             (f"on old spot    {pct(old)}" if w.old_spot is not None
              else f"old spot: none until tick {sf.CHANGE_AT}", TEXT),
             ("(share of critter-time, last 100 ticks)", DIM),
             (f"sharing types {sharing:.0%}", TEXT),
         ]
+        if hasattr(w, "blight"):
+            lines.insert(6, ("blight: STRIKING NOW" if w.blight_active else "blight: calm", TEXT))
         if w.souls_on:
             caution = sum(c.caution for c in w.critters) / n if n else 0
             lines.append((f"pool {len(w.pool)} souls  caution {caution:.3f}", TEXT))
@@ -499,7 +537,9 @@ class Viewer:
                  f"energy {c.energy:.0f}   age {c.age} of {c.max_age}"]
         if w.souls_on:
             lines.append(f"caution {c.caution:.3f}   {'hurt last tick' if c.hurt else 'not hurt'}")
-            lines.append(f"fear of toxic zone {fear_of(c, w.toxic, w.scale):+.2f}")
+            lines.append(f"fear of toxic zone{'s' if len(toxics_of(w)) > 1 else ''} {toxic_fear(c, w):+.2f}")
+            if hasattr(w, "blight"):
+                lines.append(f"fear of blight zone {fear_of(c, w.blight, w.scale):+.2f}")
             if w.old_spot is not None:
                 lines.append(f"fear of old spot {fear_of(c, w.old_spot, w.scale):+.2f}")
         else:
@@ -515,7 +555,7 @@ class Viewer:
     def draw(self):
         s = self.screen
         s.fill(BG)
-        self.text(self.fl, "DigiSoup v4: souls in the full sim", (15, 14))
+        self.text(self.fl, TITLE, (15, 14))
         state = "PAUSED" if self.paused else f"speed {SPEEDS[self.speed_i]} ticks/s (actual {self.tps:.0f})"
         self.text(self.fm, state, (430, 20), OLD_EDGE if self.paused else DIM)
         for i in range(len(self.runs)):
@@ -584,9 +624,12 @@ class Viewer:
 
 
 def main():
-    p = argparse.ArgumentParser(description="Watch the v4 soul experiment in pygame")
-    p.add_argument("--condition", default="parent", choices=sf.CONDITIONS)
-    p.add_argument("--compare", nargs=2, metavar=("LEFT", "RIGHT"), choices=sf.CONDITIONS,
+    global sf, TITLE
+    p = argparse.ArgumentParser(description="Watch the v4 or v5 soul experiment in pygame")
+    p.add_argument("--sim", default="v4", choices=["v4", "v5"],
+                   help="v4: the full DigiSoup sim; v5: the harsh, varied world with many souls")
+    p.add_argument("--condition", default="parent")
+    p.add_argument("--compare", nargs=2, metavar=("LEFT", "RIGHT"),
                    help="two conditions side by side on the same seed")
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--speed", type=int, default=20, help="ticks per second to aim for")
@@ -595,6 +638,13 @@ def main():
     p.add_argument("--frames", type=int, default=0, help="quit after this many frames (testing)")
     p.add_argument("--screenshot", default=None, help="save the last frame here (testing)")
     args = p.parse_args()
+    if args.sim == "v5":
+        import soul_harsh
+        sf = soul_harsh
+        TITLE = "DigiSoup v5: a harsh world, many souls"
+    for cond in (args.compare or [args.condition]):
+        if cond not in sf.CONDITIONS:
+            p.error(f"unknown condition {cond} for {args.sim}; choose from {', '.join(sf.CONDITIONS)}")
     Viewer(args).run(jump_to=args.jump, frames=args.frames, screenshot=args.screenshot)
 
 

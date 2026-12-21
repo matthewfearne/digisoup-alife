@@ -1,8 +1,8 @@
 # Soul experiments in DigiSoup-ALife
 
 Can a pattern learned during one life carry tendencies into a new life that has none of
-the memories? These experiments test a digital version of that question in four steps,
-from a tiny world to the full DigiSoup sim.
+the memories? These experiments test a digital version of that question in five steps,
+from a tiny world to the full DigiSoup sim and a harsh version of it.
 
 To rerun any of it, see [HOME_PC_GUIDE.md](HOME_PC_GUIDE.md).
 
@@ -28,8 +28,8 @@ probability 0.3 + 0.6 x caution. From v3 on, it may also flinch away after a pai
 with probability equal to its caution. Otherwise it wanders as normal.
 
 At birth, a newborn gets a soul according to its condition: blank, a parent's soul, a dead
-critter's soul, a blend of several, only the caution, a scrambled copy, or a soul from a
-different world.
+critter's soul, a blend of several (up to 100 in v5), only the caution, a scrambled copy, a
+soul from a different world, or star souls (v5).
 
 ## How the experiments are run
 
@@ -53,6 +53,7 @@ different world.
 | v2 | `soul_generations.py` | v1's world, 12 generations | What happens over a chain of reincarnations? | 5 of 5 predictions |
 | v3 | `soul_forgetting.py` | v2 plus forgetting, a fair fear measure, a flinch reflex | Does forgetting help? Was v2's fear real? | 6 of 8 predictions |
 | v4 | `soul_fullsim.py` | The full DigiSoup sim | Does any of it survive in the real sim? | 1 of 7 predictions; all 9 explore observations replicated |
+| v5 | `soul_harsh.py` | A harsh, varied DigiSoup | Do souls matter when life is hard? What do many souls, or star souls, add? | 8 of 8 predictions; all 10 explore observations replicated |
 
 ## v1: one generation passes souls to untrained critters
 
@@ -197,6 +198,112 @@ its own test before it counts.
 critter to see its soul as a 5x5 map of the world. In the side-by-side view of `blank` and
 `parent` just after the change, the `parent` world's average soul still marks the old
 toxic spot red, even though it is now food.
+
+## v5: a harsh world, many souls, and stardust
+
+v4 showed that DigiSoup is too generous for inherited souls to matter: sharing creates
+energy, the population sits at the cap and nobody goes short. v5 makes the world hard and
+varied, and asks two new questions: what if a newborn's soul is blended from tens or a
+hundred sources, and what does a soul made of stars add? (The question behind that: we are
+made of stardust, so what would a star's "soul" contribute?)
+
+**Harsher** (DigiSoup's rules, changed by subclassing; `src/` is untouched):
+- Living costs 10 times more, except in cold zones, which stay free.
+- Sharing conserves energy: the giver loses what the receiver gains.
+- A newborn starts with DigiSoup's 150 energy, but the parent pays all of it.
+
+**More varied:** two toxic zones (3 energy per tick), and a **blight zone**, a food zone that
+turns deadly (8 per tick) for 25 ticks in every 250. The blight is rare: a critter lives
+through it only a few times. At tick 1500 one toxic zone turns fertile (the old spot) and a
+new one appears.
+
+**A star soul** is a pattern no living thing learned: where energy is born in some other
+world (+1 for that world's food zones, 0 elsewhere), with no caution, because a star never
+felt pain. Each run has a galaxy of 1000 of them.
+
+| Condition | How a newborn gets its soul |
+| --- | --- |
+| `no_soul` | No souls, DigiSoup's random walk |
+| `blank` | Souls on, everyone starts blank |
+| `parent` | Its parent's soul |
+| `dead_1`, `dead_10`, `dead_100` | A blend of 1, 10 or 100 recently dead local souls |
+| `strangers_100` | 10 local dead souls + 90 dead souls from critters of a different world |
+| `stardust_100` | 10 local dead souls + 90 star souls |
+| `stars_100` | 100 star souls: nothing that ever lived |
+
+Held-out seeds 1000-1059 (60 seeds, 3000 ticks each), phase A (before the change) unless
+marked C (late after it):
+
+```
+condition               pop A      energy A       cold% A        hot% A      toxic% A blight hit% A   old spot% C     caution A    eaten/100t  starved/100t   danger/100t      age/100t
+no_soul                  83.7           167         20.5%          9.5%         0.57%         3.90%         7.41%             -           9.1           0.7           1.1           7.2
+blank                    75.2           169         36.3%          8.3%         0.30%         3.53%         7.10%         0.045           7.5           0.5           0.2           7.9
+parent                   79.3           171         46.9%          8.8%         0.25%         2.38%         4.49%         0.085           6.3           0.4           0.2           8.4
+dead_1                   77.2           169         40.5%          8.6%         0.31%         3.21%         6.30%         0.162           7.1           0.4           0.3           8.0
+dead_10                  85.6           172         63.2%          7.0%         0.20%         1.76%         2.36%         0.142           4.2           0.3           0.2           9.7
+dead_100                 84.7           174         64.8%          7.0%         0.20%         1.34%         2.22%         0.140           3.9           0.2           0.1          10.0
+strangers_100            86.5           173         60.4%          9.1%         0.43%         1.85%         3.43%         0.120           4.9           0.2           0.3           9.8
+stardust_100             84.4           166         32.8%         20.1%         0.94%         3.78%         5.91%         0.093          10.1           0.3           0.7           7.9
+stars_100                82.8           166         31.5%         19.7%         1.02%         3.84%         6.72%         0.091           9.8           0.4           0.7           7.7
+```
+
+**8 of 8 predictions passed on the held-out seeds, and all 10 observations from the explore
+run held:**
+
+```
+  P1 parent - blank, population, phase A: +4.1527 +/-3.8791 -> PASS
+  P2 dead_100 - dead_1, population, phase A: +7.5132 +/-4.5392 -> PASS
+  P3 dead_100 - blank, blight-hit rate, phase A: -0.0219 +/-0.0063 -> PASS
+  P4 dead_100 - blank, old-spot rate, phase C: -0.0488 +/-0.0124 -> PASS
+  P5 stardust_100 - dead_10, caution, phase A: -0.0498 +/-0.0119 -> PASS
+  P6 stardust_100 - dead_10, toxic rate, phase A: +0.0075 +/-0.0008 -> PASS
+  P7 strangers_100 - stardust_100, caution, phase A: +0.0279 +/-0.0076 -> PASS
+  P8 stars_100 - blank, toxic rate, phase A: +0.0072 +/-0.0007 -> PASS
+```
+
+- **In a hard world, inheritance pays.** Unlike v4, inherited souls raised the population:
+  a parent's soul by about 4 critters, a blend of 100 dead souls by about 9.5. More souls
+  helped up to 10 (`dead_10` beat `dead_1` by 8.4), then levelled off (`dead_100` against
+  `dead_10`: -0.8 +/- 3.7, not clear).
+- **A big blend carries a danger one life rarely meets.** With 100 dead souls, critters spent
+  62% less time in the blight zone while it struck, and 69% less on the old toxic spot long
+  after it became food.
+- **Strangers carry pain but the wrong map.** Souls from critters of another world brought
+  caution and the habit of resting in the cold, but sent critters into this world's toxic
+  zones twice as often as local souls did.
+
+### What a star's soul adds
+
+A star soul carries one thing: *energy is born out there, go and find it*. It carries no
+pain and no map of this world's dangers. In the sim that made critters:
+
+- **Bolder:** 3.4 times the time in toxic zones (1.02% against 0.30% for blank) and 2.4 times
+  the time in hot zones.
+- **More exposed:** more deaths from danger (0.7 against 0.2 per 100 ticks) and from being
+  eaten (9.8 against 7.5).
+- **Taught caution by the world:** star souls start with none, but their critters got hurt
+  into twice blank's caution (0.091 against 0.045). That is still well below the caution
+  inherited from local dead souls (0.14).
+- **Faster living, and just as many:** they bred more (0.198 births per critter per 100
+  ticks, against 0.154 for `dead_100`) and died more. The population ended up 7.6 above
+  blank, about level with the local blends.
+
+**A little stardust drowns the local voice.** `stardust_100` is 10 local souls and 90 star
+souls, and it behaved almost exactly like pure stars (toxic 0.94% against 1.02%), not like
+the 10 local souls alone (`dead_10`, 0.20%). Ninety souls that know nothing of this world
+outvote ten that do.
+
+So the two kinds of soul produced two ways of living. Souls of the local dead make a
+**slow, safe** lineage: rest where living is free, breed less, die less, live longer. Star
+souls make a **fast, bold** one: roam, take risks, breed more, die more. Both did better
+than starting blank.
+
+### Watching it
+
+`soul_viewer.py --sim v5` runs the harsh world. The blight zone has an orange dashed outline
+while calm and flashes red when it strikes. Try `--compare dead_10 stardust_100`: the
+local blend's average soul is mostly red, brightest over the toxic zones, while the
+stardust soul is green almost everywhere.
 
 ## Unexpected behaviour, and the logs that showed it
 
@@ -383,6 +490,96 @@ inherited trust outliving safety. Over the 40 held-out seeds there was no differ
 (-0.0013 +/- 0.0028). One world at one moment is noise, which is why the experiments run
 dozens of seeds.
 
+### 15. The first harsh world was a cannibal loop (v5 viability check, now fixed)
+
+The first v5 birth rule gave a newborn 60 energy. Every DigiSoup critter below 100 energy
+eats whoever it meets, and paying for the child dropped the parent below 100 too, so parents
+ate their children on the next tick. Births and deaths by being eaten cancelled out, and
+uneaten food piled up:
+
+```
+no_soul:
+  t  100 pop   45.0 energy   80.0 food   415 births 128 eaten 135 starved   0 danger   2 age   0
+  t 1000 pop    7.4 energy  126.1 food  1648 births  10 eaten  11 starved   0 danger   1 age   0
+  t 2800 pop    3.0 energy  259.1 food  3674 births   5 eaten   5 starved   0 danger   0 age   0
+```
+
+Newborns now start at 150, and a parent must keep at least 100 after paying. The fix was
+decided from `no_soul` and `blank` only, before any soul condition was looked at.
+
+### 16. Souls learn to rest in the cold, and inheritance turns it up (v5)
+
+In v5, cold zones are the only place where living costs nothing. Every soul learns that,
+and each way of inheriting makes the lineage colder:
+
+```
+  O1 blank - no_soul, cold-zone share, phase A: +0.1573 +/-0.0172 -> holds
+  O2 dead_100 - blank, cold-zone share, phase A: +0.2848 +/-0.0216 -> holds
+  O4 dead_100 - blank, predation deaths, phase A: -3.6233 +/-0.5725 -> holds
+```
+
+Time in the cold went from 20% (`no_soul`) to 36% (`blank`), 47% (`parent`) and 65%
+(`dead_100`). Resting there, critters were eaten about half as often and lived longer, but
+bred more slowly, partly because DigiSoup's cold zones permanently lower a critter's
+breeding chance. Nobody designed this strategy; the souls found it and passed it on. It is
+not unlike the tardigrade freeze in Matt's organism: retreat to where staying alive is cheap.
+
+### 17. Learning from scratch costs critters; inheriting pays it back (v5)
+
+```
+  O3 blank - no_soul, population, phase A: -8.4973 +/-4.5182 -> holds
+  dead_100 - blank, population, phase A: +9.5399 +/-4.3020
+```
+
+Blank souls had fewer critters than no souls at all, the reverse of v4, where a soul only
+helped. Why isn't settled: blank critters spent less time on fertile ground (52% against
+67% on explore seeds 0-15) and bred less. Inherited souls more than made up the loss.
+
+### 18. The blend avoids the blight zone even when it is safe (v5)
+
+P3 passed: the 100-soul blend spent less time in the blight zone while it struck. But it
+cut its time there by the same amount while the zone was calm and full of food:
+
+```
+  P3 dead_100 - blank, blight-hit rate, phase A: -0.0219 +/-0.0063 -> PASS
+  O5 dead_100 - blank, blight calm-time rate, phase A: -0.0208 +/-0.0056 -> holds
+```
+
+The souls don't know *when* the blight is dangerous, only *where*. They avoid the place,
+at all times. That is a superstition in the plain sense: a rule learned from rare bad
+events that is followed even when it costs something.
+
+### 19. Star souls get taught caution by the world (v5)
+
+Star souls carry zero caution, yet:
+
+```
+  O6 stars_100 - blank, caution, phase A: +0.0456 +/-0.0064 -> holds
+  O7 stars_100 - blank, danger deaths, phase A: +0.4633 +/-0.0791 -> holds
+  O9 stars_100 - blank, population, phase A: +7.5811 +/-3.4192 -> holds
+```
+
+Their critters wandered into toxic zones, got hurt and ended up twice as cautious as blank
+critters, and more of them died of danger. Even so, they had more critters than blank,
+because they bred faster. Fearless souls didn't make a doomed lineage, just a fast-living one.
+
+### 20. Ten local souls can't outvote ninety stars (v5)
+
+```
+  P6 stardust_100 - dead_10, toxic rate, phase A: +0.0075 +/-0.0008 -> PASS
+```
+
+`stardust_100` carries the same 10 local souls as `dead_10`, plus 90 stars, and spent nearly
+five times as long in toxic zones. The stars' general pull toward "energy is out there"
+swamped the local knowledge of where the danger is.
+
+### 21. Two predictions failed on explore and passed on held-out (v5)
+
+P1 (parent beats blank on population) and P2 (100 souls beat 1) were not clear on the 30
+explore seeds but passed on the 60 held-out seeds, in the same direction both times.
+Population swings a lot from seed to seed, so it needs more seeds than the other measures.
+They are the weakest results in v5.
+
 ## What it adds up to
 
 - **In a hard, simple world, inherited souls work** (v1 to v3). They give newborns a real
@@ -394,10 +591,17 @@ dozens of seeds.
 - **In DigiSoup as it is, one life is enough.** Learning within a life cuts danger, ends
   most predation and feeds critters better. Inherited souls carry fear and caution down the
   line, measurably, but in this generous world they change almost nothing and cost a little.
-  Within these models, an inherited soul matters only when one life isn't enough to learn
-  what it needs.
-- **Next:** test souls in a harsher DigiSoup, where sharing conserves energy, or against a
-  danger that one life can't learn. The guide has more.
+- **When life is hard, inherited souls matter again** (v5). They raise the population,
+  carry knowledge of a danger one life rarely meets, and pass on a strategy nobody designed:
+  rest where living is free. Blending 10 souls helps more than 1; 100 adds nothing more.
+- **What a soul carries depends on where it came from.** Souls of the local dead carry pain
+  and a map, and make slow, safe lineages. Souls from another world's critters carry pain
+  but the wrong map. Star souls carry no pain and no map, only a pull toward energy, and
+  make fast, bold lineages that hold their own. A small local share is drowned out by a
+  large foreign one.
+- Within these models, an inherited soul matters when one life isn't enough to learn what
+  it needs, and what it adds is shaped by what the soul is made of.
+- **Next:** see the guide.
 
 This models an idea. It is not evidence about real souls.
 
@@ -408,7 +612,9 @@ This models an idea. It is not evidence about real souls.
 | `soul_inheritance.py`, `soul_length_sweep.py` | v1 and its run-length sweep |
 | `soul_generations.py` | v2 |
 | `soul_forgetting.py` | v3 |
-| `soul_fullsim.py`, `soul_viewer.py` | v4 and its live pygame viewer |
-| `PREDICTIONS.md`, `PREDICTIONS_v3.md`, `PREDICTIONS_v4.md` | Predictions for v2 to v4, written before each was run, with change logs and results |
+| `soul_fullsim.py` | v4 |
+| `soul_harsh.py` | v5 |
+| `soul_viewer.py` | Live pygame viewer for v4, or v5 with `--sim v5` |
+| `PREDICTIONS.md`, `PREDICTIONS_v3.md`, `PREDICTIONS_v4.md`, `PREDICTIONS_v5.md` | Predictions for v2 to v5, written before each was run, with change logs and results |
 | `results/` | Per-seed CSVs from every recorded run |
 | `HOME_PC_GUIDE.md` | How to set up, check, run and extend all of this |
