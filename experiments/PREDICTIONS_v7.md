@@ -1,0 +1,154 @@
+# Soul inheritance v7: predictions
+
+Written 2026-12-22, before v7 (`soul_lookahead.py`) existed or produced any result.
+
+## Why v7
+
+v6 gave souls a sense of *when*. Inherited timed souls clearly carried the blight's timing
+(v6 P1 and O1, on both seed sets), but nothing could act on it. Selectivity, the time in the
+blight zone while calm minus the time there while it strikes, was near zero in every
+condition, `no_soul` included.
+
+The reason is movement, not memory. Zones are 400 px wide. A critter moves 5-15 px per tick
+and steers by memory on only about 32-38% of ticks, so steering out of a zone takes roughly
+35-120 ticks. The blight strikes for 25. v6's timed souls steered by the *current* season, so
+their knowledge of the blight season was used only once the blight had already begun, too
+late to get out. v5's "superstition", avoiding the blight zone at all times, was the only
+avoidance this movement allows.
+
+v7 asks:
+
+1. **Can inherited timing be used if souls look ahead?** Timed souls steer by the worst of
+   the coming seasons, so they can leave before the blight strikes and come back after it.
+2. **Is it the timing content?** A rotated control keeps the look-ahead and the layer but
+   scrambles which season is which.
+3. **Does the soul need to come from many lives?** A critter that learns timing only in its
+   own life is compared with one that inherits it.
+4. **Does the horizon have to cover the escape time?** A short look-ahead is compared with a
+   long one.
+
+## The world
+
+v5's harsh world, exactly as in v6: ten-times upkeep (cold zones free), conserved sharing,
+newborns at 150 energy paid by the parent, two toxic zones (3 per tick), a blight zone (8 per
+tick for 25 ticks in every 250, starting at tick 125), and the change at tick 1500. Seasons
+as in v6: 10 seasons of 25 ticks, season = (tick // 25) mod 10, the blight in season 5.
+`src/` stays unchanged; v7 extends `soul_timing.py` by subclassing.
+
+## Souls
+
+**Untimed souls** are v5's. **Timed souls** are v6's: a where layer and a when layer per
+season and zone, learned exactly as in v6. The only thing v7 changes is how a timed critter
+steers.
+
+- **Present (v6):** steer by where + when[current season].
+- **Look-ahead, horizon H:** steer by where + the *minimum* of when[s], when[s+1], ...,
+  when[s+H] (seasons mod 10), per zone. The minimum is "the worst that is coming". With
+  H = 4 the window covers the current season and the next four, 125 ticks, which is longer
+  than the slowest escape (about 120 ticks). With H = 2 it covers 75 ticks, enough for a
+  quick escape but not a slow one.
+
+Learning, forgetting, caution and flinching are unchanged; look-ahead changes only which
+values the steering step reads. Blends average both layers and caution over 100 recently
+dead souls, as in v6. A **rotated** blend shifts each source's when layer by a random number
+of seasons (0-9, one draw per source) before blending, as in v6.
+
+## Conditions (paired by seed)
+
+| Condition | Soul | Steering | A newborn's soul |
+| --- | --- | --- | --- |
+| `no_soul` | none | random walk | None (reference) |
+| `dead_100` | untimed | where | Blend of 100 recently dead souls (v5/v6) |
+| `blank_timed` | timed | present | Starts blank (v6) |
+| `dead_100_timed` | timed | present | Blend of 100 recently dead timed souls (v6) |
+| `blank_timed_ahead` | timed | look-ahead, H = 4 | Starts blank |
+| `dead_100_ahead` | timed | look-ahead, H = 4 | Blend of 100 recently dead timed souls |
+| `dead_100_ahead2` | timed | look-ahead, H = 2 | Blend of 100 recently dead timed souls |
+| `dead_100_ahead_rotated` | timed | look-ahead, H = 4 | As `dead_100_ahead`, each source rotated first |
+
+"Recently dead" is the last 300 deaths, as in v5 and v6. The starting population and
+spontaneous spawns start blank.
+
+## Phases and measures
+
+3000 ticks. Phase A is ticks 500-1499, B 1500-1999, C 2000-2999. All of v6's per-window
+measures are kept. New ones, each a share of critter-time spent in the blight zone:
+
+- **Far-season rate:** in seasons 8, 9 and 0, the part of the cycle furthest from the
+  blight. No look-ahead window of H = 4 or less reaches season 5 from these seasons, so a
+  soul that has learned the timing has no reason to avoid the zone then. This is the
+  superstition measure: low far-season rate means avoiding the zone when it is safe.
+- **Lead-in rate:** in seasons 1-4, the calm ticks before the blight.
+- **Timing selectivity:** far-season rate minus blight-hit rate (season 5, while it
+  strikes), per seed and condition, phase A. Positive means critters use the zone when it
+  is long safe and are out of it when it strikes.
+
+v6's blight-hit rate, calm-time rate, selectivity and timing knowledge are reported too.
+
+## Rules
+
+- **Reproduction check first.** `no_soul`, `dead_100`, `blank_timed` and `dead_100_timed`
+  run v6's code paths and random draws, so on the explore seeds their per-window rows must
+  equal v6's explore CSV (`results/soul_timing_explore_1797894466.csv`) in every column v6
+  wrote. This is checked before any v7 result is read. If it fails, the code is fixed until
+  it passes; nothing else changes.
+- **Smoke test on seed 9999 only**, blind, to check the code runs and to time it. If a seed
+  takes more than 5 minutes on one core, the seed sets shrink to 0-19 and 3000-3039,
+  decided before the explore run and logged.
+- **Explore on seeds 0-29.** Log any change made after seeing them below, before the
+  confirm run.
+- **Confirm once on seeds 3000-3059.** v5 confirmed on 1000-1059 and v6 on 2000-2059, so v7
+  uses seeds no version has run. Report the result whatever it is.
+- "Clear" means the paired 95% confidence interval (1.96 x sd / sqrt(n)) excludes zero.
+
+## Predictions
+
+| ID | Prediction | Check |
+| --- | --- | --- |
+| P1 | Look-ahead lets inherited timing act. | Phase A: `dead_100_ahead` has clearly higher timing selectivity than `dead_100_timed`. |
+| P2 | It is the timing content, not the look-ahead. | Phase A: `dead_100_ahead` has clearly higher timing selectivity than `dead_100_ahead_rotated`. |
+| P3 | Fewer strikes than present-season souls. | Phase A: `dead_100_ahead` has a clearly lower blight-hit rate than `dead_100_timed`. |
+| P4 | Fewer strikes than the superstitious soul. | Phase A: `dead_100_ahead` has a clearly lower blight-hit rate than `dead_100`. |
+| P5 | The superstition lifts. | Phase A: `dead_100_ahead` has a clearly higher far-season rate than `dead_100`. |
+| P6 | Usable timing needs many lives. | Phase A: `dead_100_ahead` has a clearly lower blight-hit rate than `blank_timed_ahead`. |
+| P7 | The horizon must cover the escape. | Phase A: `dead_100_ahead` has a clearly lower blight-hit rate than `dead_100_ahead2`. |
+| P8 | Using timing pays. | Phase A: `dead_100_ahead` has a clearly higher population than `dead_100_timed`. |
+| - | Exploratory, no prediction: `dead_100_ahead2` against `dead_100_timed` on selectivity and hit rate; `blank_timed_ahead` against `blank_timed`; lead-in rates for every condition; timing knowledge; population, toxic rate, deaths by cause; v6's selectivity measure. | Reported, not scored. |
+
+Why some of these could fail:
+
+- **P1-P4.** The inherited timing signal is small. In v6, `dead_100_timed`'s timing
+  knowledge of the blight was about -0.10 to -0.15. If where-memory differences between
+  neighbouring zones are much larger, adding it will rarely change which zone is best, and
+  steering only 32-38% of ticks may still be too slow even with 125 ticks' warning.
+- **P2.** Taking the minimum over five noisy seasons drags every zone's value down. A
+  rotated blend with its blight dip smeared across seasons could produce a weaker but
+  similar, timeless avoidance, making the two harder to tell apart.
+- **P5.** v6's when layer measures how much better or worse a zone is than its where
+  memory. The blight pulls the where memory down, so the calm seasons should come out
+  positive. But the minimum over five seasons is biased low, which could cancel that lift
+  and leave critters avoiding the zone even when it is far from striking.
+- **P6.** In v6, a blank timed soul learned only a weak sense of timing in one life (P1),
+  which makes P6 likely, unless a critter's own fresh memory of the last strike works
+  better than a diluted inherited one.
+- **P7.** If most critters near the blight zone sit near its edge, a 75-tick warning may be
+  enough, and H = 2 could do as well as H = 4.
+- **P8.** Population is noisy (v5 needed 60 seeds to see it), the blight is only one of
+  several dangers, and in v6 an extra when layer *cost* blank lineages about 6-9 critters.
+  P8 may fail on the 30 explore seeds and still pass on the 60 confirm seeds.
+
+## Smoke test and changes before the explore run
+
+(To be filled in.)
+
+## Explore result (seeds 0-29)
+
+(To be filled in.)
+
+## Changes after the explore run
+
+(To be filled in.)
+
+## Confirm result (held-out seeds 3000-3059, run once)
+
+(To be filled in.)
