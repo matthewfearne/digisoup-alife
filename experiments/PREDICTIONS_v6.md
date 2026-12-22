@@ -236,4 +236,52 @@ costs critters, as blank souls did in v5); timing knowledge of the old spot in p
 
 ## Confirm result (held-out seeds 2000-2059, run once)
 
-(To be filled in.)
+Run once, 1031 s, on fresh seeds no version had used. CSV:
+`results/soul_timing_confirm_1797900402.csv`. (The reproduction check runs on explore only;
+v5 never ran these seeds.)
+
+**5 of 10 predictions passed.** Paired by seed, +/- 95% CI:
+
+| ID | Check | Result | |
+| --- | --- | --- | --- |
+| P1 | `dead_100_timed` - `blank_timed`, timing knowledge of the blight, A | -0.1018 +/- 0.0356 | PASS |
+| P2 | `dead_100_timed` - `dead_100`, blight calm-time rate, A | +0.0019 +/- 0.0040 | FAIL |
+| P3 | `dead_100_timed` - `blank_timed`, blight-hit rate, A | -0.0234 +/- 0.0062 | PASS |
+| P4 | `dead_100_timed` - `dead_100`, blight selectivity, A | +0.0015 +/- 0.0015 | PASS (barely) |
+| P5 | `dead_100_timed` - `dead_100_rotated`, blight selectivity, A | +0.0006 +/- 0.0015 | FAIL |
+| P6 | (`dead_100_timed` - `dead_100`) - (`blank_timed` - `blank`), selectivity, A | +0.0021 +/- 0.0022 | FAIL |
+| P7 | `dead_100_aged` - `dead_100`, blight calm-time rate, A | +0.0028 +/- 0.0036 | FAIL |
+| P8 | `dead_100_aged` - `dead_100`, old-spot rate, C | -0.0064 +/- 0.0109 | FAIL |
+| P9 | `mix_50` - `dead_100`, toxic rate, A | +0.0047 +/- 0.0005 | PASS |
+| P10 | `mix_90` - `mix_50`, toxic rate, A | -0.0031 +/- 0.0006 | PASS |
+
+**P4 passed by a hair and should not be read as timing at work.** At full precision it is
++0.001549 +/- 0.001476, lower bound +0.00007. Selectivity in `dead_100_timed` was +0.18%
+(calm 1.70%, hit 1.52%), but the rotated control, which has the same extra memory with the
+timing scrambled, was +0.12%, and P5 (timed against rotated) is not clear. So the small gain
+over `dead_100` comes from having a when layer at all, not from knowing when the blight
+strikes. P6 failing says the same. The explore verdict stands: timing is inherited (P1, O1)
+but cannot be acted on, because a 25-tick blight is far shorter than the 35-120 ticks it
+takes to steer out of a zone.
+
+**All 5 observations held:**
+- O1 timed - rotated, timing knowledge: -0.1144 +/- 0.0359. Inherited timing is real content.
+- O2 aged - `dead_100`, caution: -0.0441 +/- 0.0086. Elders are calmer, not more fearful.
+- O3 `blank_timed` - `blank`, population: -9.19 +/- 3.38. An empty when layer costs a lineage.
+- O4 `mix_90` - `dead_100`, toxic rate: +0.0016 +/- 0.0005. Ten stars double toxic time.
+- O5 `mix_70` - `mix_90`, toxic rate: +0.0021 +/- 0.0005. The mix curve is steepest at the
+  local end.
+
+Mix curve, phase A toxic rate by local souls out of 100: 10: 0.95%, 30: 0.78%, 50: 0.63%,
+70: 0.53%, 90: 0.32%, 100: 0.16%. Population barely moved (88.7-91.7).
+
+Exploratory, not scored: `dead_100` - `blank` population +6.32 +/- 5.04 (inherited souls
+help, as in v5); `dead_100_aged` - `dead_100` population +3.34 +/- 4.81 (not clear); timing
+knowledge of the old spot in phase C +0.0065, near zero as it should be.
+
+**What v6 settles.** Inherited souls can carry *when* as well as *where*, and that knowledge
+survives blending. But in this world it does nothing, because nothing can move fast enough
+to use it. v5's "superstition" was the only avoidance on offer, not a failure to learn
+timing. Blending by age makes souls calmer, and a few star souls weaken local fear far more
+than their share. Next is v7: souls that steer by the *coming* season (look-ahead), with
+their own predictions written first.
