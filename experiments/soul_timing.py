@@ -357,6 +357,17 @@ PREDICTIONS = [
     ("P10", "mix_90 - mix_50, toxic rate, phase A", "toxic_rate", "A", "mix_90", "mix_50", "lt"),
 ]
 
+# Added after the explore run (logged in PREDICTIONS_v6.md): patterns seen on the explore
+# seeds, checked on the held-out seeds. Not scored as predictions.
+OBSERVATIONS = [
+    ("O1", "dead_100_timed - dead_100_rotated, timing knowledge of the blight, phase A", "when_blight", "A",
+     "dead_100_timed", "dead_100_rotated", "lt"),
+    ("O2", "dead_100_aged - dead_100, caution, phase A", "caution", "A", "dead_100_aged", "dead_100", "lt"),
+    ("O3", "blank_timed - blank, population, phase A", "population", "A", "blank_timed", "blank", "lt"),
+    ("O4", "mix_90 - dead_100, toxic rate, phase A", "toxic_rate", "A", "mix_90", "dead_100", "gt"),
+    ("O5", "mix_70 - mix_90, toxic rate, phase A", "toxic_rate", "A", "mix_70", "mix_90", "gt"),
+]
+
 EXPLORATORY = [
     ("blank_timed - blank, toxic rate, phase A", "toxic_rate", "A", "blank_timed", "blank"),
     ("blank_timed - blank, population, phase A", "population", "A", "blank_timed", "blank"),
@@ -438,6 +449,15 @@ def report(rows, label, seeds, seconds, conditions):
         passed += ok
         print(f"  {pid} {lab}: {d:+.4f} +/-{ci:.4f} -> {'PASS' if ok else 'FAIL'}")
     print(f"\n  {passed} of {len(PREDICTIONS)} predictions passed.")
+
+    print("\nOBSERVATIONS from the explore run, checked here (not scored as predictions)")
+    held = 0
+    for oid, lab, metric, phase, a, b, rule in OBSERVATIONS:
+        d, ci = paired_diff(metric_means(rows, metric, phase), a, b)
+        ok = (d - ci > 0) if rule == "gt" else (d + ci < 0)
+        held += ok
+        print(f"  {oid} {lab}: {d:+.4f} +/-{ci:.4f} -> {'holds' if ok else 'not clear'}")
+    print(f"\n  {held} of {len(OBSERVATIONS)} observations held.")
 
     print("\nEXPLORATORY, not scored")
     for lab, metric, phase, a, b in EXPLORATORY:

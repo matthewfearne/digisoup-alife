@@ -160,11 +160,79 @@ No changes were made to the design or the predictions.
 
 ## Explore result (seeds 0-29)
 
-(To be filled in.)
+**Reproduction check: PASS.** All 3600 rows and 126000 values of `no_soul`, `blank`,
+`dead_100` and `mix_10` equalled v5's explore CSV. CSV: `results/soul_timing_explore_1797894466.csv`.
+
+**4 of 10 predictions passed.** Paired by seed, +/- 95% CI:
+
+| ID | Check | Result | |
+| --- | --- | --- | --- |
+| P1 | `dead_100_timed` - `blank_timed`, timing knowledge of the blight, A | -0.1209 +/- 0.0448 | PASS |
+| P2 | `dead_100_timed` - `dead_100`, blight calm-time rate, A | -0.0070 +/- 0.0078 | FAIL (not clear, wrong direction) |
+| P3 | `dead_100_timed` - `blank_timed`, blight-hit rate, A | -0.0212 +/- 0.0112 | PASS |
+| P4 | `dead_100_timed` - `dead_100`, blight selectivity, A | +0.0001 +/- 0.0015 | FAIL |
+| P5 | `dead_100_timed` - `dead_100_rotated`, blight selectivity, A | +0.0006 +/- 0.0020 | FAIL |
+| P6 | (`dead_100_timed` - `dead_100`) - (`blank_timed` - `blank`), selectivity, A | +0.0015 +/- 0.0046 | FAIL |
+| P7 | `dead_100_aged` - `dead_100`, blight calm-time rate, A | +0.0011 +/- 0.0074 | FAIL |
+| P8 | `dead_100_aged` - `dead_100`, old-spot rate, C | +0.0030 +/- 0.0107 | FAIL |
+| P9 | `mix_50` - `dead_100`, toxic rate, A | +0.0053 +/- 0.0010 | PASS |
+| P10 | `mix_90` - `mix_50`, toxic rate, A | -0.0036 +/- 0.0008 | PASS |
+
+Phase A means, blight-hit rate / calm-time rate / selectivity: `no_soul` 4.21% / 3.75% /
+-0.46%, `blank` 3.44% / 3.51% / +0.07%, `dead_100` 1.80% / 1.84% / +0.04%, `blank_timed`
+3.21% / 3.15% / -0.07%, `dead_100_timed` 1.09% / 1.14% / +0.05%, `dead_100_rotated` 1.27% /
+1.25% / -0.01%, `dead_100_aged` 1.82% / 1.95% / +0.13%.
+
+**Timing was inherited, but nothing could act on it.** P1 passed and timed souls beat the
+rotated control on timing knowledge (-0.1109 +/- 0.0375), so inherited souls carried *when*
+the blight strikes. But selectivity was near zero in every condition, `no_soul` included: no
+critter spent noticeably less time in the blight zone while it struck than while it was calm.
+
+A check after the run (zone size and movement, no simulation) explains why. Zones are 400 px
+wide. A critter moves 5-15 px per tick and steers by memory on only 32-38% of ticks, so
+steering out of a zone from its middle takes about 35-120 ticks. The blight strikes for 25.
+Once it starts, nobody can get out in time; the only way to avoid a strike is to be
+elsewhere already, at all times or just before. v6's timed souls steer by the *current*
+season, so the season-5 memory is used only once the blight has already begun. This is a
+design flaw in v6, and it recasts v5's superstition (O5 there): avoiding the place at all
+times was the only avoidance that movement allowed. "Superstition" overstated it.
+
+Timed souls with inherited timing still avoided the blight zone a little more overall
+(hit -0.0071 +/- 0.0080, calm -0.0070 +/- 0.0078 against `dead_100`, both not clear), the
+opposite of P2.
+
+**Aged blends were less cautious, not more superstitious.** `dead_100_aged` had clearly
+lower caution than `dead_100` (-0.0363 +/- 0.0125), and P7 and P8 failed. Caution decays by
+0.998 on every painless tick, so the oldest souls have had the longest to calm down.
+
+**The mix curve is steep at the local end.** Phase A toxic rate by local souls out of 100:
+10: 0.96%, 30: 0.81%, 50: 0.68%, 70: 0.62%, 90: 0.32%, 100: 0.15%. Going from 10 to 70 local
+souls cut it about as much as going from 70 to 90, and just ten stars among ninety locals
+doubled toxic time against pure local souls (`mix_90` - `dead_100` +0.0017 +/- 0.0008). The
+pull of stars is not a straight average: a few stars weaken local fear out of proportion.
+
+Exploratory, not scored: `blank_timed` - `blank` population -6.27 +/- 5.58 (a blank when layer
+costs critters, as blank souls did in v5); timing knowledge of the old spot in phase C was
++0.0037, near zero as it should be.
 
 ## Changes after the explore run
 
-(To be filled in.)
+1. **Five observations to check on the held-out seeds** (`OBSERVATIONS` in the script),
+   chosen from the explore result above. They are not predictions and are not scored:
+   - O1 `dead_100_timed` - `dead_100_rotated`, timing knowledge of the blight, A: lower
+     (explore -0.1109 +/- 0.0375)
+   - O2 `dead_100_aged` - `dead_100`, caution, A: lower (-0.0363 +/- 0.0125)
+   - O3 `blank_timed` - `blank`, population, A: lower (-6.27 +/- 5.58)
+   - O4 `mix_90` - `dead_100`, toxic rate, A: higher (+0.0017 +/- 0.0008)
+   - O5 `mix_70` - `mix_90`, toxic rate, A: higher (+0.0030 +/- 0.0009)
+
+   Explore values were computed from the explore CSV with the script's own functions, and
+   the report's new observations block prints the same values from that CSV. The
+   observations only read results; they don't touch the simulation.
+2. **No change to the design or the predictions.** The escape-time flaw is not fixed in v6:
+   changing how timed souls steer after seeing the result would break the rules. A fix
+   (souls that look ahead to the coming season) belongs in a new version with its own
+   predictions.
 
 ## Confirm result (held-out seeds 2000-2059, run once)
 
