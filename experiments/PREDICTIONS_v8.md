@@ -150,7 +150,30 @@ Why some of these could fail:
 
 ## Smoke test and changes before the explore run
 
-(To be filled in.)
+**Reproduction check (code only).** `soul_seasonal.py` was run on explore seeds 0-1 with
+only the three v7-twin conditions (`no_soul`, `dead_100`, `dead_100_ahead`), whose results
+are already known from v7. All 180 rows and 7020 values equalled v7's explore CSV exactly.
+
+**Base checks (code only, seed 0, blind).** With the seasonal soul switched off (and the v7
+base's own horizon), each seasonal condition equalled its v7 base row for row
+(`blank_seasonal` = `blank_timed_ahead`, `dead_100_seasonal` = `dead_100_ahead`,
+`dead_100_seasonal_now` = `dead_100_timed`, `dead_100_seasonal_rotated` =
+`dead_100_ahead_rotated`). With it on, each differed. A copy of the rows with one value
+nudged by 1e-12 failed the comparison, so the check is not vacuous. Every row carries the
+three entry-propensity columns. Only "equal", "differs" or "present" was printed.
+
+**Unit checks (code only, no simulation run).** One tick of learning changed only the
+current season's value for the critter's own zone (to -1.0 for a pain of -5, as the rule
+gives), and also updated the where layer and caution. With a planted dip in season 5 and
+a high value in season 4, a seasonal critter's steering read -9 from season 1 (the dip is
+inside its 4-season look-ahead), 0 from season 8 (it isn't), +4 in season 4 without
+look-ahead and -9 in season 5; the where layer was restored after each move.
+
+**Smoke test (seed 9999, all 7 conditions, blind).** Every world ran 3000 ticks and was
+alive at the end. Worlds took 7-20 seconds each, 99 seconds of one core per seed, under the
+300-second shrink rule, so the seed sets stay at 0-29 and 4000-4059.
+
+No changes were made to the design or the predictions.
 
 ## Explore result (seeds 0-29)
 
