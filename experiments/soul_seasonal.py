@@ -299,6 +299,22 @@ PREDICTIONS = [
 ]
 TIMING_AVOID_PREDICTIONS = {"P3", "P4", "P5"}
 
+# Added after the explore run (logged in PREDICTIONS_v8.md): patterns seen on the explore
+# seeds, checked on the held-out seeds. Not scored as predictions. b = None means a
+# one-sample check of condition a against zero.
+OBSERVATIONS = [
+    ("O1", "dead_100_seasonal timing avoidance above zero (one condition, phase A)", "timing_avoid", "A",
+     "dead_100_seasonal", None, "gt"),
+    ("O2", "dead_100_seasonal - dead_100, lead-in entry propensity, phase A", "entry_lead", "A",
+     "dead_100_seasonal", "dead_100", "lt"),
+    ("O3", "dead_100_seasonal - dead_100, strike entry propensity, phase A", "entry_strike", "A",
+     "dead_100_seasonal", "dead_100", "lt"),
+    ("O4", "dead_100_seasonal - dead_100_seasonal_rotated, timing knowledge of the blight, phase A",
+     "when_blight", "A", "dead_100_seasonal", "dead_100_seasonal_rotated", "lt"),
+    ("O5", "dead_100_seasonal - dead_100, births per window, phase A", "births", "A",
+     "dead_100_seasonal", "dead_100", "lt"),
+]
+
 EXPLORATORY = [
     ("dead_100_seasonal - dead_100, blight-hit rate, phase A", "blight_hit_rate", "A",
      "dead_100_seasonal", "dead_100"),
@@ -394,6 +410,25 @@ def report(rows, label, seeds, seconds, conditions):
         note = " (unreliable: measure check flagged)" if not measure_ok and pid in TIMING_AVOID_PREDICTIONS else ""
         print(f"  {pid} {lab}: {d:+.5f} +/-{ci:.5f} -> {'PASS' if ok else 'FAIL'}{note}")
     print(f"\n  {passed} of {len(PREDICTIONS)} predictions passed.")
+
+    print("\nOBSERVATIONS from the explore run, checked here (not scored as predictions)")
+    held = 0
+    for oid, lab, metric, phase, a, b, rule in OBSERVATIONS:
+        pm = metric_means(rows, metric, phase)
+        d, ci = one_sample(pm, a) if b is None else paired_diff(pm, a, b)
+        ok = (d - ci > 0) if rule == "gt" else (d + ci < 0)
+        held += ok
+        print(f"  {oid} {lab}: {d:+.5f} +/-{ci:.5f} -> {'holds' if ok else 'not clear'}")
+    print(f"\n  {held} of {len(OBSERVATIONS)} observations held.")
+
+    print("\n  Births, deaths and cold-zone use, phase A means per window:")
+    stats = {m: phase_means(rows, m, "A") for m in ("births", "deaths_predation", "deaths_age", "cold_rate",
+                                                     "food", "population")}
+    for cond in conditions:
+        mean = lambda m: statistics.mean(v for (s, c), v in stats[m].items() if c == cond)  # noqa: E731
+        print(f"    {cond:<26} births {mean('births'):5.1f} ({mean('births') / mean('population'):.3f} per "
+              f"critter)  eaten {mean('deaths_predation'):4.1f}  old age {mean('deaths_age'):4.1f}  "
+              f"cold {mean('cold_rate'):.1%}  food left {mean('food'):5.0f}")
 
     print("\nEXPLORATORY, not scored")
     for lab, metric, phase, a, b in EXPLORATORY:

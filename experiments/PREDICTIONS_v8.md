@@ -177,11 +177,83 @@ No changes were made to the design or the predictions.
 
 ## Explore result (seeds 0-29)
 
-(To be filled in.)
+**Reproduction check: PASS.** All 2700 rows and 105300 values of `no_soul`, `dead_100` and
+`dead_100_ahead` equalled v7's explore CSV. Run time 251 s. CSV:
+`results/soul_seasonal_explore_1798020446.csv`.
+
+**Measure check: OK.** `no_soul` timing avoidance -0.00101 +/- 0.00131, which includes
+zero. Unlike v7's occupancy measure, entry propensity shows no seasonal pattern without a
+soul, so P3-P5 are not flagged.
+
+**3 of 8 predictions passed.** Paired by seed, +/- 95% CI:
+
+| ID | Check | Result | |
+| --- | --- | --- | --- |
+| P1 | `dead_100_seasonal` - `dead_100`, far-season entry propensity, A | +0.00044 +/- 0.00189 | FAIL |
+| P2 | `dead_100_seasonal` - `dead_100_ahead`, far-season entry propensity, A | +0.00179 +/- 0.00353 | FAIL |
+| P3 | `dead_100_seasonal` - `dead_100_ahead`, timing avoidance, A | +0.00413 +/- 0.00385 | PASS |
+| P4 | `dead_100_seasonal` - `dead_100_seasonal_rotated`, timing avoidance, A | +0.00306 +/- 0.00347 | FAIL |
+| P5 | `dead_100_seasonal` - `dead_100_seasonal_now`, timing avoidance, A | +0.00225 +/- 0.00466 | FAIL |
+| P6 | `dead_100_seasonal` - `dead_100_seasonal_now`, blight-hit rate, A | -0.02236 +/- 0.00834 | PASS |
+| P7 | `dead_100_seasonal` - `blank_seasonal`, blight-hit rate, A | -0.02542 +/- 0.01368 | PASS |
+| P8 | `dead_100_seasonal` - `dead_100`, population, A | -20.85 +/- 5.76 | FAIL (clearly the other way) |
+
+Phase A entry propensity, far / lead-in / strike: `no_soul` 0.663% / 0.764% / 0.682%,
+`dead_100` 0.547% / 0.589% / 0.644%, `dead_100_ahead` 0.412% / 0.581% / 0.582%,
+`blank_seasonal` 0.153% / 0.259% / 0.453%, `dead_100_seasonal` 0.591% / 0.347% / 0.307%,
+`dead_100_seasonal_now` 1.359% / 1.331% / 0.617%, `dead_100_seasonal_rotated` 0.396% /
+0.458% / 0.430%. Blight-hit rate: `dead_100` 1.80%, `dead_100_ahead` 1.12%,
+`blank_seasonal` 3.95%, `dead_100_seasonal` 1.41%, `dead_100_seasonal_now` 3.64%,
+`dead_100_seasonal_rotated` 1.28%.
+
+**Inherited seasonal souls are the only ones whose means show the timing pattern**: they
+step into the blight zone most in the far seasons, less in the lead-in and least during the
+strike. Every other condition is flat or reversed (`dead_100_ahead` -0.168%). But seed by
+seed the pattern is not clear: `dead_100_seasonal` timing avoidance +0.00244 +/- 0.00307
+against zero. P3 passed partly because v7's deviation soul is reversed.
+
+What is clear is the hold-back: against `dead_100`, inherited seasonal souls stepped into
+the blight zone less in the lead-in (-0.00242 +/- 0.00178) and during the strike (-0.00337
++/- 0.00204), but not more in the far seasons (P1). So the superstition did not lift; the
+seasonal soul added timed avoidance on top of it. Look-ahead mattered for the outcome: the
+seasonal soul without it was hit far more (3.64% against 1.41%, P6), stepping in freely
+in the lead-in (1.33%) and halving that only once the strike had begun, too late, as v6
+found. Inherited timing was real content: timing knowledge -0.350 against -0.059 for the
+rotated control (-0.292 +/- 0.106). But the rotated blend avoided strikes about as well
+(1.28%), so on hit rate alone the timing content didn't show (P4 also failed).
+
+**Seasonal souls cost the population heavily** (P8 the other way): -20.9 critters for
+`dead_100_seasonal`, -13.9 for `dead_100_seasonal_now`, -25.0 for `blank_seasonal` against
+`dead_100`. The cost comes from births, not deaths: `dead_100_seasonal` had 7.5 births per
+window against 12.3 (0.138 per critter against 0.163), while deaths per critter were close.
+It also left more food uneaten (965 against 800 on the map) and was eaten by predators
+less. Cold-zone use was the same (67% against 65%), so that isn't it. Why seasonal souls
+breed less is not established here. Each season's map learns from a tenth of the ticks, so
+seasonal souls may know the food zones less well in any one season.
+
+Exploratory, not scored: `dead_100_seasonal` - `dead_100` blight-hit rate -0.00398 +/-
+0.00634 and toxic rate +0.00068 +/- 0.00081 (neither clear); `blank_seasonal` - `dead_100`
+toxic rate +0.00197 +/- 0.00118 (a blank seasonal soul avoids toxic zones worse).
 
 ## Changes after the explore run
 
-(To be filled in.)
+1. **Five observations to check on the held-out seeds** (`OBSERVATIONS` in the script), not
+   scored:
+   - O1 `dead_100_seasonal` timing avoidance above zero, one condition against zero, A
+     (explore +0.00244 +/- 0.00307, not clear: the central question, checked on the larger
+     seed set)
+   - O2 `dead_100_seasonal` - `dead_100`, lead-in entry propensity, A: lower (-0.00242 +/-
+     0.00178)
+   - O3 `dead_100_seasonal` - `dead_100`, strike entry propensity, A: lower (-0.00337 +/-
+     0.00204)
+   - O4 `dead_100_seasonal` - `dead_100_seasonal_rotated`, timing knowledge, A: lower
+     (-0.292 +/- 0.106)
+   - O5 `dead_100_seasonal` - `dead_100`, births per window, A: lower (-4.78 +/- 1.19)
+2. **The report also prints births (also per critter), deaths, cold-zone use and food left**
+   for every condition, from columns v5 already wrote. It reads results only. The
+   observations and this block were checked by re-printing the report from the explore CSV:
+   same values as above.
+3. **No change to the design, measures or predictions.**
 
 ## Confirm result (held-out seeds 4000-4059, run once)
 
