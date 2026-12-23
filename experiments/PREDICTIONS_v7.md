@@ -238,4 +238,44 @@ lead-in rate +0.0030 +/- 0.0070 (look-ahead souls did not leave earlier).
 
 ## Confirm result (held-out seeds 3000-3059, run once)
 
-(To be filled in.)
+Run once, 632 s, on fresh seeds no version had used. CSV:
+`results/soul_lookahead_confirm_1798008333.csv`. (The reproduction check runs on explore
+only; v6 never ran these seeds.)
+
+**1 of 8 predictions passed.** Paired by seed, +/- 95% CI:
+
+| ID | Check | Result | |
+| --- | --- | --- | --- |
+| P1 | `dead_100_ahead` - `dead_100_timed`, timing selectivity, A | +0.0001 +/- 0.0025 | FAIL |
+| P2 | `dead_100_ahead` - `dead_100_ahead_rotated`, timing selectivity, A | +0.0005 +/- 0.0022 | FAIL |
+| P3 | `dead_100_ahead` - `dead_100_timed`, blight-hit rate, A | +0.0011 +/- 0.0033 | FAIL |
+| P4 | `dead_100_ahead` - `dead_100`, blight-hit rate, A | +0.0002 +/- 0.0038 | FAIL |
+| P5 | `dead_100_ahead` - `dead_100`, far-season rate, A | +0.0019 +/- 0.0027 | FAIL |
+| P6 | `dead_100_ahead` - `blank_timed_ahead`, blight-hit rate, A | -0.0182 +/- 0.0058 | PASS |
+| P7 | `dead_100_ahead` - `dead_100_ahead2`, blight-hit rate, A | -0.0016 +/- 0.0035 | FAIL |
+| P8 | `dead_100_ahead` - `dead_100_timed`, population, A | +0.89 +/- 4.10 | FAIL |
+
+**O1 did not hold:** `dead_100_ahead` - `dead_100_ahead_rotated`, blight-hit rate, A:
+-0.0017 +/- 0.0030. The explore seeds' hint that inherited timing helps look-ahead souls
+was not confirmed.
+
+Phase A means, blight-hit / lead-in / far-season rate: `no_soul` 4.10% / 4.16% / 2.86%,
+`dead_100` 1.20% / 1.51% / 1.10%, `dead_100_timed` 1.11% / 1.55% / 1.17%, `dead_100_ahead`
+1.22% / 1.55% / 1.29%, `dead_100_ahead2` 1.37% / 1.54% / 1.30%, `dead_100_ahead_rotated`
+1.39% / 1.82% / 1.41%, `blank_timed` 3.23% / 3.93% / 2.96%, `blank_timed_ahead` 3.04% /
+3.57% / 2.66%.
+
+**What v7 settles.** Looking ahead does not make inherited timing usable. Every comparison
+between look-ahead souls and present-season, plain or rotated souls is near zero; the only
+pass, P6, is the inheritance effect seen since v5 (an inherited soul beats a blank one). P4
+and P7, which passed narrowly on the explore seeds, did not hold here.
+
+The far-season measure's flaw repeated on fresh seeds: `no_soul`, which has no sense of
+the season, spent 2.86% of far-season time in the blight zone against 4.10% during
+strikes, because the blight kills whoever stands in it. Where-layer fear of the blight
+(about -0.22 for inherited souls) was again larger than timing knowledge (about -0.12), as
+the explanation in the explore result needs.
+
+v8 fixes both: a soul that stores a full value per season, so a calm season can look safe,
+and an avoidance measure that blight deaths can't move. Its predictions are written first,
+in `PREDICTIONS_v8.md`.
