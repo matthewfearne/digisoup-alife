@@ -257,4 +257,73 @@ toxic rate +0.00197 +/- 0.00118 (a blank seasonal soul avoids toxic zones worse)
 
 ## Confirm result (held-out seeds 4000-4059, run once)
 
-(To be filled in.)
+Run once, 539 s, on fresh seeds no version had used. CSV:
+`results/soul_seasonal_confirm_1798024130.csv`. (The reproduction check runs on explore
+only; v7 never ran these seeds.)
+
+**Measure check: FLAGGED.** `no_soul` timing avoidance -0.00119 +/- 0.00111, which just
+excludes zero (explore: -0.00101 +/- 0.00131, just included it). On both seed sets a
+critter with no soul stepped into the blight zone a little more often in the lead-in than
+in the far seasons. Entry propensity is far less moved by the world than v7's occupancy
+measure was, but not unmoved. As set out before the run, P3, P4 and P5 are reported as
+unreliable.
+
+**3 of 8 predictions passed.** Paired by seed, +/- 95% CI:
+
+| ID | Check | Result | |
+| --- | --- | --- | --- |
+| P1 | `dead_100_seasonal` - `dead_100`, far-season entry propensity, A | -0.00135 +/- 0.00323 | FAIL |
+| P2 | `dead_100_seasonal` - `dead_100_ahead`, far-season entry propensity, A | +0.00009 +/- 0.00379 | FAIL |
+| P3 | `dead_100_seasonal` - `dead_100_ahead`, timing avoidance, A | +0.00092 +/- 0.00271 | FAIL (unreliable) |
+| P4 | `dead_100_seasonal` - `dead_100_seasonal_rotated`, timing avoidance, A | +0.00061 +/- 0.00155 | FAIL (unreliable) |
+| P5 | `dead_100_seasonal` - `dead_100_seasonal_now`, timing avoidance, A | +0.00324 +/- 0.00239 | PASS (unreliable) |
+| P6 | `dead_100_seasonal` - `dead_100_seasonal_now`, blight-hit rate, A | -0.02150 +/- 0.00658 | PASS |
+| P7 | `dead_100_seasonal` - `blank_seasonal`, blight-hit rate, A | -0.01671 +/- 0.00733 | PASS |
+| P8 | `dead_100_seasonal` - `dead_100`, population, A | -26.78 +/- 4.61 | FAIL (clearly the other way) |
+
+**Observations, 4 of 5 held:**
+- O1 `dead_100_seasonal` timing avoidance above zero: +0.00179 +/- 0.00122, holds. But this
+  is not evidence of timing: untimed `dead_100` scored +0.00194 on these seeds and the
+  rotated control +0.00118 (on the explore seeds `dead_100` was -0.00042). The timing-
+  avoidance measure swings between seed sets for souls with no timing at all.
+- O2 lead-in entry propensity against `dead_100`: -0.00120 +/- 0.00194, not clear.
+- O3 strike entry propensity against `dead_100`: -0.00202 +/- 0.00161, holds.
+- O4 timing knowledge against the rotated control: -0.370 +/- 0.089, holds.
+- O5 births per window against `dead_100`: -5.37 +/- 1.08, holds.
+
+Phase A entry propensity, far / lead-in / strike: `no_soul` 0.565% / 0.684% / 0.607%,
+`dead_100` 0.763% / 0.568% / 0.533%, `dead_100_ahead` 0.619% / 0.531% / 0.462%,
+`blank_seasonal` 0.182% / 0.375% / 0.580%, `dead_100_seasonal` 0.627% / 0.448% / 0.284%,
+`dead_100_seasonal_now` 1.014% / 1.159% / 0.545%, `dead_100_seasonal_rotated` 0.671% /
+0.553% / 0.574%. Blight-hit rate: `dead_100` 1.31%, `dead_100_ahead` 1.46%,
+`blank_seasonal` 2.81%, `dead_100_seasonal` 1.14%, `dead_100_seasonal_now` 3.29%,
+`dead_100_seasonal_rotated` 1.03%. Population: `dead_100` 92.4, `dead_100_seasonal` 65.6,
+`dead_100_seasonal_now` 66.3, `blank_seasonal` 59.1, `dead_100_seasonal_rotated` 73.9.
+
+**What v8 settles, holding on both seed sets:**
+
+1. **Inherited seasonal souls carry real timing** (O4, both sets) and **step into the blight
+   zone less while it strikes** than plain souls (O3, both sets).
+2. **Look-ahead matters once the soul's form is right**: without it, seasonal souls were
+   hit about three times as often (P6, both sets), because they stepped in freely before
+   the strike. v7's look-ahead did nothing for deviation souls; the form was the blocker.
+3. **Many lives are needed**: an inherited seasonal soul is hit far less than a blank one
+   (P7, both sets).
+4. **The superstition did not lift.** Seasonal souls stepped into the blight zone no more
+   than plain souls when it was safe (P1, P2, both sets).
+5. **There is no net gain over the plain v5 soul.** Inherited seasonal souls were not
+   clearly hit less than `dead_100` (explore -0.00398 +/- 0.00634, confirm -0.00178 +/-
+   0.00392), and the rotated control did about as well. Avoiding the zone at all times,
+   v5's way, already avoids most strikes.
+6. **Seasonal souls cost the population heavily** (-21 and -27 critters, P8 the other way
+   on both sets), through fewer births (O5), with deaths per critter close and more food
+   left uneaten. Why is not established.
+7. **Timing avoidance is too noisy to judge timing by.** It is not clearly zero without a
+   soul, and souls with no timing scored on both sides of zero between seed sets. A
+   future version should judge timing by the strike outcome (hit rate, strike entries) and
+   by a design that cancels the world's own seasonal pattern, such as each soul's timing
+   avoidance minus `no_soul`'s on the same seed.
+
+In short: a soul can inherit *when*, and with the right form and look-ahead it acts on it at
+the moment of danger. But in this world that buys nothing over a simple fear of the place,
+and holding ten seasonal maps costs a lineage dearly in births.
