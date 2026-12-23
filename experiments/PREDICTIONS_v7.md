@@ -139,7 +139,25 @@ Why some of these could fail:
 
 ## Smoke test and changes before the explore run
 
-(To be filled in.)
+**Reproduction check (code only).** `soul_lookahead.py` was run on explore seeds 0-1 with
+only the four v6-twin conditions (`no_soul`, `dead_100`, `blank_timed`, `dead_100_timed`),
+whose results are already known from v6. All 240 rows and 8880 values equalled v6's explore
+CSV exactly.
+
+**Base checks (code only, seed 0, blind).** With the horizon forced to 0, each new
+condition equalled its v6 base condition row for row (`dead_100_ahead` and
+`dead_100_ahead2` = `dead_100_timed`, `dead_100_ahead_rotated` = `dead_100_rotated`,
+`blank_timed_ahead` = `blank_timed`). So a new condition differs from its base only in the
+look-ahead. With its own horizon, each differed, so the look-ahead is switched on. A copy
+of the rows with one value nudged by 1e-12 failed the comparison, so the check is not
+vacuous. Only "equal" or "differs" was printed, not results.
+
+**Smoke test (seed 9999, all 8 conditions, blind).** Every world ran 3000 ticks and was
+alive at the end. Worlds took 7-20 seconds each (look-ahead worlds are the slowest), 109
+seconds of one core per seed, under the 300-second shrink rule, so the seed sets stay at
+0-29 and 3000-3059.
+
+No changes were made to the design or the predictions.
 
 ## Explore result (seeds 0-29)
 
