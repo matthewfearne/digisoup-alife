@@ -161,11 +161,80 @@ No changes were made to the design or the predictions.
 
 ## Explore result (seeds 0-29)
 
-(To be filled in.)
+**Reproduction check: PASS.** All 3600 rows and 133200 values of `no_soul`, `dead_100`,
+`blank_timed` and `dead_100_timed` equalled v6's explore CSV. Run time 292 s. CSV:
+`results/soul_lookahead_explore_1798005813.csv`.
+
+**3 of 8 predictions passed.** Paired by seed, +/- 95% CI:
+
+| ID | Check | Result | |
+| --- | --- | --- | --- |
+| P1 | `dead_100_ahead` - `dead_100_timed`, timing selectivity, A | +0.0024 +/- 0.0031 | FAIL |
+| P2 | `dead_100_ahead` - `dead_100_ahead_rotated`, timing selectivity, A | +0.0030 +/- 0.0036 | FAIL |
+| P3 | `dead_100_ahead` - `dead_100_timed`, blight-hit rate, A | +0.0002 +/- 0.0052 | FAIL |
+| P4 | `dead_100_ahead` - `dead_100`, blight-hit rate, A | -0.0069 +/- 0.0053 | PASS |
+| P5 | `dead_100_ahead` - `dead_100`, far-season rate, A | -0.0046 +/- 0.0051 | FAIL (wrong direction) |
+| P6 | `dead_100_ahead` - `blank_timed_ahead`, blight-hit rate, A | -0.0195 +/- 0.0101 | PASS |
+| P7 | `dead_100_ahead` - `dead_100_ahead2`, blight-hit rate, A | -0.0044 +/- 0.0041 | PASS |
+| P8 | `dead_100_ahead` - `dead_100_timed`, population, A | +1.37 +/- 4.38 | FAIL |
+
+Phase A means, blight-hit / lead-in / far-season rate: `no_soul` 4.21% / 4.47% / 3.33%,
+`dead_100` 1.80% / 2.19% / 1.78%, `blank_timed` 3.21% / 3.57% / 2.91%, `dead_100_timed`
+1.09% / 1.33% / 1.06%, `blank_timed_ahead` 3.07% / 3.87% / 2.77%, `dead_100_ahead` 1.12% /
+1.63% / 1.32%, `dead_100_ahead2` 1.56% / 1.84% / 1.62%, `dead_100_ahead_rotated` 1.70% /
+2.22% / 1.60%.
+
+**Look-ahead did not make inherited timing usable.** Look-ahead souls were hit by the blight
+no less than present-season souls (P3), and timing selectivity did not rise (P1, P2). The
+three passes don't show look-ahead working: `dead_100_ahead` beat `dead_100` (P4) and
+`blank_timed_ahead` (P6), but present-season `dead_100_timed` was just as low (1.09%
+against 1.12%), so the timed, inherited soul does that, not the look-ahead. P7 (H = 4 below
+H = 2) passed narrowly, but `dead_100_ahead2` was not clearly worse than `dead_100_timed`
+either (+0.0046 +/- 0.0070), so it may be noise.
+
+Inherited timing did matter for look-ahead souls: `dead_100_ahead` was hit clearly less than
+its rotated control (-0.0058 +/- 0.0055, exploratory). But no better than v6's souls without
+look-ahead.
+
+**The far-season measure is flawed.** `no_soul` critters have no sense of the season, yet
+their blight-zone time cycles: 4.47% in the lead-in, 4.21% during the strike, 3.33% in the
+far seasons. The blight kills critters standing in it, so the zone is emptier after every
+strike and refills during the calm. The far-season rate is pushed down by deaths for every
+condition, more where more critters stand in the blight zone. It is not a clean measure of
+superstition, and timing selectivity (far minus hit) is negative at baseline. P1, P2 and P5
+are weakened by this, though look-ahead and present-season souls have nearly the same hit
+rate, so it can't explain the whole failure.
+
+**Why look-ahead can't lift the superstition (found after the run, from the CSV).** The
+where layer of an inherited soul fears the blight zone (relative fear, phase A) about as
+much as the when layer marks the blight season: `dead_100_ahead` fear -0.259, timing
+knowledge -0.194. The where layer learns on every tick, strikes included, so the blight's
+cost is baked into it. The when layer stores only deviations from where. If they average
+roughly zero over the ten seasons, as the learning rule implies (not measured), the calm
+seasons get about +0.02 each: far too little to cancel a fear of -0.26. So in a calm season
+the blight zone still looks bad, and look-ahead can only add avoidance before a strike,
+never remove it after. The superstition comes from the soul's form: where carries the
+average, including the danger, and when only adjusts around it.
+
+Exploratory, not scored: `dead_100_ahead` - `dead_100` population -3.54 +/- 5.87 and toxic
+rate +0.0006 +/- 0.0007 (neither clear); `blank_timed_ahead` - `blank_timed` hit rate
+-0.0015 +/- 0.0098 (in-life look-ahead does nothing); `dead_100_ahead` - `dead_100_timed`
+lead-in rate +0.0030 +/- 0.0070 (look-ahead souls did not leave earlier).
 
 ## Changes after the explore run
 
-(To be filled in.)
+1. **One observation to check on the held-out seeds** (`OBSERVATIONS` in the script), not
+   scored: O1 `dead_100_ahead` - `dead_100_ahead_rotated`, blight-hit rate, A: lower
+   (explore -0.0058 +/- 0.0055).
+2. **The report also prints the where-layer fear of the blight zone next to timing
+   knowledge** for every condition, from columns v5 and v6 already wrote. It reads results
+   only. The observation and this block were checked by re-printing the report from the
+   explore CSV: same values as above.
+3. **No change to the design, measures or predictions.** The far-season measure's flaw and
+   the where/when form are not fixed in v7. A fix belongs in a new version with its own
+   predictions: for example, a soul whose seasonal memory is a full value per season, not a
+   deviation from an all-season average, and a measure of avoidance that blight deaths
+   can't move, such as zone entries per living critter.
 
 ## Confirm result (held-out seeds 3000-3059, run once)
 

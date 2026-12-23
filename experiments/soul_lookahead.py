@@ -278,6 +278,13 @@ PREDICTIONS = [
      "dead_100_ahead", "dead_100_timed", "gt"),
 ]
 
+# Added after the explore run (logged in PREDICTIONS_v7.md): a pattern seen on the explore
+# seeds, checked on the held-out seeds. Not scored as a prediction.
+OBSERVATIONS = [
+    ("O1", "dead_100_ahead - dead_100_ahead_rotated, blight-hit rate, phase A", "blight_hit_rate", "A",
+     "dead_100_ahead", "dead_100_ahead_rotated", "lt"),
+]
+
 EXPLORATORY = [
     ("dead_100_ahead2 - dead_100_timed, timing selectivity, phase A", "timing_sel", "A",
      "dead_100_ahead2", "dead_100_timed"),
@@ -363,6 +370,24 @@ def report(rows, label, seeds, seconds, conditions):
         passed += ok
         print(f"  {pid} {lab}: {d:+.4f} +/-{ci:.4f} -> {'PASS' if ok else 'FAIL'}")
     print(f"\n  {passed} of {len(PREDICTIONS)} predictions passed.")
+
+    print("\nOBSERVATIONS from the explore run, checked here (not scored as predictions)")
+    held = 0
+    for oid, lab, metric, phase, a, b, rule in OBSERVATIONS:
+        d, ci = paired_diff(metric_means(rows, metric, phase), a, b)
+        ok = (d - ci > 0) if rule == "gt" else (d + ci < 0)
+        held += ok
+        print(f"  {oid} {lab}: {d:+.4f} +/-{ci:.4f} -> {'holds' if ok else 'not clear'}")
+    print(f"\n  {held} of {len(OBSERVATIONS)} observations held.")
+
+    print("\n  Where-layer fear of the blight zone against timing knowledge, phase A means:")
+    fear, when = phase_means(rows, "fear_blight", "A"), phase_means(rows, "when_blight", "A")
+    for cond in conditions:
+        f = [v for (s, c), v in fear.items() if c == cond]
+        w = [v for (s, c), v in when.items() if c == cond]
+        if f:
+            print(f"    {cond:<23} fear {statistics.mean(f):+.3f}" +
+                  (f"  timing {statistics.mean(w):+.3f}" if w else ""))
 
     print("\nEXPLORATORY, not scored")
     for lab, metric, phase, a, b in EXPLORATORY:
