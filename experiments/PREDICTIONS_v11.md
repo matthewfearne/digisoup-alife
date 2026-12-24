@@ -215,7 +215,39 @@ Why some of these could fail:
 
 ## Smoke test and checks
 
-(Filled in after the code is written, before the explore run.)
+Done 2026-12-25, after `soul_identity.py` was written and before any explore seed was run.
+No design value was changed.
+
+- **Code.** `soul_identity.py` subclasses v5's `HarshCritter` and `World`; `src/` and every
+  earlier script are unchanged. v5's world builds critters (starting ones, spawns and
+  children) through the module name `HarshCritter`, so v11 points that name at its own
+  critter class. This is commented in the script and covered by the reproduction check.
+- **Reproduction.** With memory weight 0, focus off and no assays, v11 equals v5's
+  `dead_100` on explore seeds 0 and 1 for all 3000 ticks: 60 rows, 2,100 values, 0
+  mismatches. A 1e-12 nudge is caught. With memory and focus on, the rows differ, as they
+  should. The explore run repeats this check before printing any result.
+- **No leaks.** On seed 0 (2 targets per assay, to keep the check quick), the base run with
+  assays equals the base run without them on every row and column through tick 2300. A
+  1e-12 nudge is caught.
+- **Machinery.** On those 6 targets, `S+M+L / own` on chance stream A reproduced the
+  reference at every tick, and the self run on stream B differed from it.
+- **Unit checks.** All passed:
+  - Memory logs only ticks with gain beyond +/-2, keeps the newest 20, and a +40 meal pulls
+    2.00 at once and 0.74 after 100 ticks.
+  - A steering decision sets a focus for 19 more ticks (20 in all), held at most that long,
+    cleared on arrival and on a flinch.
+  - For each of the 8 layer sets, the kept layers are copied, the others blank, and the
+    body untouched.
+  - A swap copies the partner's body (its own genome dict), keeps the target's soul and
+    spot. `S_other` puts in the partner's soul with no memory or live state.
+- **One thing seen in the unit check** (seed 5, 300 ticks, not a result): memory changed
+  3,833 of 6,634 steering choices (58%), far above measure check 3's 5% floor, and focus
+  drove 18% of moves. So memory is a strong force in these minds. `EPI_WEIGHT` was fixed in
+  the predictions and is left at 0.05.
+- **Smoke test** (seed 9999, blind: only the timing, the target count and the machinery
+  check were read). It ran cleanly: 20 targets, machinery exact for 20 of 20. A seed costs
+  301 s of one core, under the 900 s limit, so targets stay at 5 per assay time. The explore
+  run should take about 15 minutes, and the confirm run about 25.
 
 ## Explore result (seeds 0-29)
 
