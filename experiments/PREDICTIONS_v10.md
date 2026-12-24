@@ -168,7 +168,28 @@ Why some of these could fail:
 
 ## Smoke test and checks
 
-_To be filled in after the checks and smoke test._
+Run 2026-12-24, before the explore run. No v10 result was read.
+
+- **Reproduction check** (seeds 0-1, all 20,000 ticks): `harsh_evolve` and `harsh_fixed`
+  equal v9's `short_evolve` and `short_fixed` in v9's explore CSV on all 800 rows and
+  38,400 values, every column v9 wrote except the condition name. A 1e-12 nudge to one
+  value is caught.
+- **Base checks** (seeds 0-1, 3000 ticks, evolving genes): with its cold rule switched to
+  `harsh`'s, each of `norepro`, `costly` and `plain` equals `harsh` row for row; with its
+  own rule, each differs. A 1e-12 nudge is caught.
+- **Unit checks** (seed 9998), one tick standing in a cold zone with temp_tol 0.4:
+  - `harsh`: repro chance set to 0.020, no energy lost, marked.
+  - `norepro`: repro chance stays 0.050, no energy lost, not marked.
+  - `costly`: repro chance set to 0.020, the normal upkeep (0.500) lost, marked.
+  - `plain`: repro chance stays 0.050, the normal upkeep lost, not marked.
+  - In every world a child is a v10 critter and copies its parent's mark, and after 600
+    ticks every living critter, spontaneous spawns included, is a v10 critter.
+- **Smoke test** (seed 9999, blind): all eight runs had critters in every window, so the
+  cold-upkeep fallback did not trigger. A seed costs 1,080 s of one core, under the
+  1,200 s limit, so runs stay at 20,000 ticks. At v9's speed on this PC the explore run
+  should take about 70-75 minutes and the confirm run about 2.5 hours.
+
+No change to the design.
 
 ## Explore result (seeds 0-29)
 
