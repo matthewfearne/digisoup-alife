@@ -353,6 +353,39 @@ PREDICTIONS = [
 ]
 CROSS_WORLD_PREDICTIONS = {"P2", "P3"}
 
+# Added after the explore run (logged in PREDICTIONS_v9.md): patterns seen on the explore
+# seeds, checked on the held-out seeds. Not scored as predictions. Same form as PREDICTIONS.
+OBSERVATIONS = [
+    ("O1", "short_evolve: w - shadow w", ("gene_w", "short_evolve"), ("shadow_w", "short_evolve"), "gt"),
+    ("O2", "long_random_evolve: w - shadow w", ("gene_w", "long_random_evolve"),
+     ("shadow_w", "long_random_evolve"), "gt"),
+    ("O3", "short_evolve: H - shadow H", ("gene_H", "short_evolve"), ("shadow_H", "short_evolve"), "lt"),
+    ("O4", "long_random_evolve: H - shadow H", ("gene_H", "long_random_evolve"),
+     ("shadow_H", "long_random_evolve"), "lt"),
+    ("O5", "long_random_evolve: trust - shadow trust", ("gene_trust", "long_random_evolve"),
+     ("shadow_trust", "long_random_evolve"), "lt"),
+    ("O6", "short: cold-zone rate, evolve - fixed", ("cold_rate", "short_evolve"), ("cold_rate", "short_fixed"), "lt"),
+    ("O7", "long: cold-zone rate, evolve - fixed", ("cold_rate", "long_evolve"), ("cold_rate", "long_fixed"), "lt"),
+    ("O8", "long_random: cold-zone rate, evolve - fixed", ("cold_rate", "long_random_evolve"),
+     ("cold_rate", "long_random_fixed"), "lt"),
+    ("O9", "long: births, evolve - fixed", ("births", "long_evolve"), ("births", "long_fixed"), "gt"),
+    ("O10", "short: blight-hit rate, evolve - fixed", ("blight_hit_rate", "short_evolve"),
+     ("blight_hit_rate", "short_fixed"), "gt"),
+]
+# O11 (a count, no CI): fewer evolving runs than fixed runs have a window with no critters.
+
+
+def crashed_runs(rows):
+    """Per condition: how many seeds have at least one window with zero mean population."""
+    out = {}
+    for r in rows:
+        key = (r["seed"], r["condition"])
+        out[key] = out.get(key, False) or float(r["population"]) == 0.0
+    counts = {}
+    for (s, c), crashed in out.items():
+        counts[c] = counts.get(c, 0) + crashed
+    return counts
+
 # (label, (metric a, condition a), (metric b, condition b)), phase L, not scored
 EXPLORATORY = (
     [(f"{w}_evolve: {g} - shadow {g}", (f"gene_{g}", f"{w}_evolve"), (f"shadow_{g}", f"{w}_evolve"))
@@ -456,6 +489,32 @@ def report(rows, label, seeds, seconds, conditions, ticks):
         note = " (unreliable: measure check flagged)" if not measure_ok and pid in CROSS_WORLD_PREDICTIONS else ""
         print(f"  {pid} {lab}: {d:+.5f} +/-{ci:.5f} -> {'PASS' if ok else 'FAIL'}{note}")
     print(f"\n  {passed} of {len(PREDICTIONS)} predictions passed.")
+
+    print("\nOBSERVATIONS from the explore run, checked here (not scored as predictions; phase L)")
+    held = 0
+    for oid, lab, (ma, ca), (mb, cb), rule in OBSERVATIONS:
+        d, ci = cross_diff(rows, "L", ma, ca, mb, cb)
+        ok = (d - ci > 0) if rule == "gt" else (d + ci < 0)
+        held += ok
+        print(f"  {oid} {lab}: {d:+.5f} +/-{ci:.5f} -> {'holds' if ok else 'not clear'}")
+    crashes = crashed_runs(rows)
+    n_evolve = sum(crashes.get(f"{w}_evolve", 0) for w in WORLDS)
+    n_fixed = sum(crashes.get(f"{w}_fixed", 0) for w in WORLDS)
+    ok = n_evolve < n_fixed
+    held += ok
+    print(f"  O11 runs with a window of no critters, all evolving vs all fixed (a count, no CI): "
+          f"{n_evolve} vs {n_fixed} -> {'holds' if ok else 'not clear'}")
+    print("      per condition: " + ", ".join(f"{c} {crashes.get(c, 0)}" for c in conditions))
+    print(f"\n  {held} of {len(OBSERVATIONS) + 1} observations held.")
+
+    print("\n  Births, deaths, cold-zone use and food left, phase-L means per window:")
+    stats = {m: phase_means(rows, m, "L") for m in ("births", "deaths_predation", "deaths_age",
+                                                     "deaths_danger", "cold_rate", "food")}
+    for cond in conditions:
+        mean = lambda m: _mean(stats[m], cond)  # noqa: E731
+        print(f"    {cond:<20} births {mean('births'):5.1f}  eaten {mean('deaths_predation'):4.1f}  "
+              f"old age {mean('deaths_age'):4.1f}  danger {mean('deaths_danger'):4.2f}  "
+              f"cold {mean('cold_rate'):.1%}  food left {mean('food'):5.0f}")
 
     print("\nEXPLORATORY, not scored (phase L)")
     for lab, (ma, ca), (mb, cb) in EXPLORATORY:

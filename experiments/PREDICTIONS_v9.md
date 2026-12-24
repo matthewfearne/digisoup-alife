@@ -208,11 +208,99 @@ No design changes.
 
 ## Explore result (seeds 0-29)
 
-_To be filled in after the explore run._
+Run 2026-12-24 (2,059 s wall time). CSV: `results/soul_evolving_explore_1798090763.csv`.
+
+**Reproduction check: PASS.** `short_fixed` equals v8's `dead_100` on 900 rows and 36,000
+compared values (ticks up to 3000).
+
+**Measure check: OK.** No shadow gene differs between worlds (all six CIs include zero).
+
+**1 of 8 predictions passed.**
+
+| ID | Check (phase L) | Result |
+| --- | --- | --- |
+| P1 | `long_evolve` w - shadow w | +0.264 +/-0.098 **PASS** |
+| P2 | w, `long_evolve` - `long_random_evolve` | +0.056 +/-0.090 FAIL |
+| P3 | w, `long_evolve` - `short_evolve` | +0.034 +/-0.078 FAIL |
+| P4 | `short_evolve` w - shadow w (predicted lower) | +0.178 +/-0.122 FAIL, clearly the other way |
+| P5 | `long_evolve` H - shadow H (predicted higher) | -3.34 +/-0.95 FAIL, clearly the other way |
+| P6 | `short_evolve` trust - shadow trust (predicted higher) | -0.148 +/-0.116 FAIL, clearly the other way |
+| P7 | `long` population, evolve - fixed | +7.6 +/-11.2 FAIL |
+| P8 | `long` blight-hit rate, evolve - fixed (predicted lower) | +0.0024 +/-0.0031 FAIL |
+
+Phase-L gene means (real / shadow): w 0.68 / 0.50 (`short`), 0.71 / 0.45 (`long`),
+0.66 / 0.48 (`long_random`); H 2.0 / 4.5, 1.6 / 4.9, 2.3 / 5.5; trust 0.37 / 0.52,
+0.40 / 0.47, 0.33 / 0.49. The gene means move steadily over the whole run (w from about
+0.45 to 0.7, H from about 3.5 to 2), not just at the start.
+
+### What happened
+
+**Selection clearly shaped the soul's form, but the same way in every world.** In all
+three worlds, compared with their shadows, w rose (+0.18 to +0.26), H fell sharply (-2.5
+to -3.3 seasons) and trust fell (-0.07 to -0.16; clear in `short` and `long_random`). The
+blight's rhythm made no clear difference (P2, P3). So what was selected was not timing:
+whatever drove it is present in all three worlds.
+
+**Evolved souls are bolder, and the big change is the cold zones.** Compared with fixed
+plain-fear souls, evolved critters in every world:
+
+- spend far less time in cold zones: 45-48% of critter-time against 63-67%;
+- eat more (much less food left: 1,500-2,100 against 3,000-3,800);
+- have more births (16.3-16.9 against 14.2-15.4 per window; clear in `long` and
+  `long_random`);
+- are eaten more (4.6-5.1 against 2.7-3.1) and are hit by the blight a little more
+  (clearly in `short`, +1.2 points);
+- end with similar populations (no clear difference in any world).
+
+Population crashes were also rarer: 4 of 90 evolving runs had a window with no critters,
+against 13 of 90 fixed runs (6 of 30 in `short_fixed`, which is v8's `dead_100` run for
+longer). Spontaneous spawns restarted every crashed run. In an evolving run, spawns
+draw fresh random genes, which pulls gene means back toward the start, so the crashes can
+only have weakened the gene results.
+
+### A likely explanation (not tested)
+
+v5 found that inherited souls learn to rest in cold zones, where living is free, and called
+it an emergent refuge. v9 suggests the refuge is a trap that evolution climbs out of.
+
+- **Why souls like cold zones.** Living in a cold zone costs nothing, so its learned value
+  sits near 0 while most other zones are negative. Steering by the best value pulls
+  critters to the cold.
+- **What it costs.** In a cold zone DigiSoup resets a critter's repro chance to
+  0.05 x temp_tol (the default is 0.05, and temp_tol is below 1), and nothing restores
+  it. Children copy their parent's genome, so the lower repro chance also passes to every
+  descendant. A critter that rests in the cold breeds less for the rest of its life, and
+  so does its line.
+- **How each gene change moves critters out of the cold:**
+  - **Lower trust** inherits less of the blended where map, so newborns inherit less of
+    the pull to the cold.
+  - **Shorter look-ahead** takes the worst value over fewer seasons. Fewer zones look bad,
+    so the cold zone stands out less.
+  - **Higher season weight** steers by seasonal maps, which learn from a tenth of the
+    ticks. More zones stay at 0, tied with the cold zone, so choices spread out.
+
+This fits v8's result as well: v8's seasonal souls used H = 4, the pessimistic setting that
+evolution moves away from. That may explain v8's births cost better than the seasonal maps
+themselves do. None of this is tested yet; it is a hypothesis for v10.
 
 ## Changes after explore
 
-_None yet._
+Made 2026-12-24, after reading the explore result and before the confirm run. No change to
+worlds, genes, conditions, measures or predictions.
+
+- Added eleven observations to the script, to be checked on the confirm seeds. They are
+  not scored as predictions:
+  - O1-O5, gene moves against shadows. w higher in `short` and `long_random`; H lower in
+    `short` and `long_random`; trust lower in `long_random`.
+  - O6-O8, cold-zone rate lower in `_evolve` than `_fixed` in each world.
+  - O9, more births in `long`.
+  - O10, a higher blight-hit rate in `short`.
+  - O11, fewer crashed runs among evolving runs than fixed runs. This one is a count with
+    no CI.
+- Added a births / deaths / cold / food block to the report.
+- Re-printing the report from the explore CSV gives the same reproduction check, measure
+  check and predictions as above, and all 11 observations hold. They hold by construction,
+  since they were chosen from these seeds.
 
 ## Confirm result (held-out seeds 5000-5059, run once)
 
