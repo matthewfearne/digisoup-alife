@@ -304,4 +304,56 @@ worlds, genes, conditions, measures or predictions.
 
 ## Confirm result (held-out seeds 5000-5059, run once)
 
-_To be filled in after the confirm run._
+Run 2026-12-24, once, unchanged from the explore run: 60 seeds x 6 conditions, 20,000
+ticks, 5,622 s. CSV: `results/soul_evolving_confirm_1798102116.csv`. No smoke-test fallback
+was needed. Some runs had a window with no critters (all six of them `_fixed`; see O11).
+
+**Measure check: FLAGGED.** Shadow H differed between `long_evolve` and `long_random_evolve`
+(+1.10 +/-0.73). The other five shadow comparisons were OK. As set out in advance, P2 and P3
+are reported as unreliable. One flag in six tests at 95% has roughly a one-in-four chance by
+luck alone, and H is a coarse gene (whole steps, mutating one time in five), so its drift is
+wide. The flag weakens the cross-world comparisons only; P1 and P4-P6 compare each gene
+with its own shadow inside the same world.
+
+**1 of 8 predictions passed**, the same one as on the explore seeds.
+
+| | Explore (0-29) | Confirm (5000-5059) |
+|---|---|---|
+| P1 w rises in `long` | PASS +0.264 +/-0.098 | **PASS** +0.159 +/-0.071 |
+| P2 w higher in `long` than `long_random` | FAIL | FAIL -0.048 +/-0.055 (unreliable) |
+| P3 w higher in `long` than `short` | FAIL | FAIL -0.059 +/-0.058 (unreliable) |
+| P4 w falls in `short` | FAIL, opposite way | FAIL, opposite way +0.210 +/-0.082 |
+| P5 H rises in `long` | FAIL, opposite way | FAIL, opposite way -2.86 +/-0.76 |
+| P6 trust stays high in `short` | FAIL, opposite way | FAIL, opposite way -0.127 +/-0.096 |
+| P7 `long` population, evolve > fixed | FAIL | FAIL +5.8 +/-8.6 |
+| P8 `long` blight hits, evolve < fixed | FAIL | FAIL, opposite way +0.0024 +/-0.0012 |
+
+**10 of 11 observations held.** O5 (trust lower in `long_random`) was not clear,
+-0.050 +/-0.091. All the others held:
+- w higher than its shadow in `short` and `long_random` (O1, O2), and H lower (O3, O4).
+- Cold-zone rate lower when evolving, in all three worlds: -0.19 to -0.21 (O6-O8).
+- More births in `long`, +2.0 +/-1.1 (O9).
+- More blight hits in `short`, +0.012 +/-0.003 (O10).
+- Runs with a window of no critters: 0 of 180 evolving against 6 of 180 fixed (O11).
+
+Exploratory, not scored: in `short`, evolving worlds also held more critters than fixed ones,
++12.7 +/-8.8. In `long` and `long_random` the population difference was not clear.
+
+**What v9 settles (held on both seed sets):**
+1. **Selection acts on the form of the soul.** All three genes moved clearly away from their
+   shadows, the same way in every world: more weight on the seasonal maps, a much shorter
+   look-ahead (about 2-3 seasons shorter) and less trust in ancestors.
+2. **Not because of timing.** Whether the blight came in a fixed season, a random one or too
+   briefly to escape made no clear difference to any gene. What was selected was not
+   knowledge of *when*.
+3. **Evolved souls are bolder, and it pays in births.** They spend a fifth less of their
+   time in cold zones, eat more of the food, breed more, are eaten more and are hit by the
+   blight more. None of the 180 evolving runs ran out of critters, against 6 fixed ones.
+4. **The pre-registered picture was wrong.** It expected timing-aware souls where timing
+   pays and plain fear where it doesn't. Instead the same bolder form evolved everywhere.
+
+The cold-zone trap explanation (repro chance permanently lowered in cold zones and copied to
+children, so a soul that likes the cold zone costs its lineage births) fits all of this but
+is still untested. A v10 could test it directly, for example by running the same evolving
+souls in a world where the cold zone does not lower repro chance: if the trap is the cause,
+the genes should stop moving, or move less.
