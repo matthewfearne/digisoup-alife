@@ -164,7 +164,47 @@ Why some of these could fail:
 
 ## Smoke test and checks
 
-_To be filled in after the smoke test._
+Run 2026-12-24, before the explore run. No result was read.
+
+**One clarification to the reproduction check, made before any result.** v9 builds every
+world, `short_fixed` included, on v8's seasonal world, so `short_fixed` critters learn a
+seasonal map they never use. v8's `dead_100` had no seasonal map, so its two
+timing-knowledge readouts (`when_blight`, `when_old`) were empty, while `short_fixed`'s are
+not. These two columns are knowledge readouts, not behaviour, so the check compares every
+other column v8 wrote. Every behavioural and outcome column is still compared.
+
+- **Reproduction check** (seeds 0-1, ticks up to 3000): `short_fixed` equals v8's
+  `dead_100` on all 60 rows and 2,400 compared values. Comparing every column, the only
+  mismatches are `when_blight` (60 rows) and `when_old` (30 rows, from the change on), as
+  expected.
+- **Base check** (seeds 0-1, 3000 ticks): a `short` world with every critter's genes at
+  w = 1, H = 4, trust = 1 and no mutation equals v8's `dead_100_seasonal` on all 60 rows and
+  2,520 values, every column.
+- **Nudge test:** adding 1e-12 to one population value makes both checks fail.
+- **Unit checks:**
+  - Blight rhythms. `short` strikes in season 5 only (25 ticks per cycle). `long` strikes
+    in seasons 3-7 every cycle (125 ticks). `long_random` strikes 125 ticks per cycle from
+    a random start, wrapping round (for example seasons 6, 7, 8, 9, 0). Over 30 seeds and
+    79 cycles each season is struck in 48-52% of cycles. No world has blight before
+    tick 125, and every world has it at tick 125.
+  - Mutation. w and trust stay within 0-1 over 20,000 repeated mutations from the edges,
+    and H stays within 0-9. The w step has sd 0.050, and H moves in 19.7% of mutations
+    (set: 20%).
+  - Starting genes are identical in the three worlds of a seed, and no critter's shadow
+    genes equal its real genes.
+  - Steering. With w = 0.5, H = 2 in season 1, where = -4 and season 3 = -8, the steering
+    value is -6.0. With H = 1 (seasons 1-2, both 0) it is -2.0. With w = 0 it is -4.0, the
+    where value. The where layer is restored after each move.
+  - Trust. A child with trust 0.5 gets exactly half the blended where values, seasonal
+    values and caution, and carries the genes it was given.
+- **Smoke test** (seed 9999, blind): all six worlds ran 20,000 ticks and never ran out of
+  critters, so the long-blight damage stays at 8 per tick. A seed costs 696 s of one core
+  (evolve runs 135-153 s each, fixed runs 84-103 s), under the 900 s limit, so runs stay at
+  20,000 ticks and phase L stays at 15,000-19,999. Seed sets stay at 0-29 and 5000-5059.
+  On this PC's 12 cores the explore run should take about 30-35 minutes and the confirm
+  about an hour.
+
+No design changes.
 
 ## Explore result (seeds 0-29)
 
