@@ -251,11 +251,90 @@ No design value was changed.
 
 ## Explore result (seeds 0-29)
 
-(Filled in after the explore run.)
+Run 2026-12-25, 1,063 s, 600 targets (20 per seed). Files:
+`results/soul_identity_explore_assays_1798148817.csv` and
+`results/soul_identity_explore_windows_1798148817.csv`.
+
+**Checks.** Reproduction against v5 PASS (60 rows, 2,100 values, 0 mismatches). Measure
+checks:
+1. Machinery exact for 600 of 600 targets.
+2. A mind matters: D(none) - D(self), full = +185.7 +/-14.1. OK.
+3. Memory changed 44.0% of steering choices (needs 5%). OK. Focus drove 10.8% of moves.
+
+**8 of 10 predictions passed.**
+
+| ID | Result (paired by seed, +/- 95% CI) | |
+| --- | --- | --- |
+| P1 | D(S) - D(none), full: -86.4 +/-15.0 | PASS |
+| P2 | D(L) - D(none): early -3.5 +/-2.3, late -3.9 +/-5.3 | PASS |
+| P3 | D(S) - D(L), full: -82.5 +/-16.9 | PASS |
+| P4 | D(M) - D(S), full: -16.2 +/-20.3 | FAIL (memory, if anything, carries a little *more*) |
+| P5 | D(S+M) - D(self), early: +1.0 +/-0.8 | PASS (clear, but 1 px against an early D of 35) |
+| P6 | late identity score of S+M: 1.01 | PASS |
+| P7 | D(S, swap) - D(none, swap), full: -87.6 +/-17.9 | PASS |
+| P8 | D(S, swap) - D(S, own), full: +1.6 +/-11.3 | FAIL |
+| P9 | D(S) - D(S_avg), full: -69.0 +/-15.9 | PASS |
+| P10 | D(S) - D(S_other), full: -38.1 +/-15.3 | PASS |
+
+Identity scores (own body; 1 = the original rerun with fresh chance, 0 = an empty mind):
+
+| Mind kept | early | late | full |
+| --- | --- | --- | --- |
+| none | 0.00 | 0.00 | 0.00 |
+| live state only | 0.07 | 0.02 | 0.02 |
+| soul only | 0.52 | 0.46 | 0.47 |
+| memory only | 0.59 | 0.55 | 0.55 |
+| soul + live | 0.54 | 0.45 | 0.46 |
+| memory + live | 0.66 | 0.56 | 0.57 |
+| soul + memory | 0.98 | 1.01 | 1.01 |
+| average soul | 0.12 | 0.09 | 0.09 |
+| another's soul | 0.24 | 0.26 | 0.26 |
+
+What it shows, on these seeds:
+
+1. **Soul and memory together are the whole individual.** A copy with both stays as close
+   to the original's path as the original stays to itself (identity 1.01 late). Each alone
+   carries about half, and the halves add up: memory adds clearly to the soul and the soul
+   adds clearly to memory.
+2. **The soul is individual, not generic.** A critter's own soul carries 0.47; the average
+   soul of everyone alive carries 0.09 and another critter's soul 0.26. Souls agree only
+   partly: from where the target stood, another soul would pick the same zone 42% of the
+   time and the average soul 37%; over all 25 zones they correlate 0.46 and 0.55. So the
+   main risk named above did not happen: here a soul is a person, not just a culture.
+3. **The live state carries almost nothing.** Alone it gives a small early echo (0.07) that
+   is gone by tick 20; on top of soul and memory it adds 1 px in the first 20 ticks and
+   nothing after. P2 and P5 passed, but both effects are tiny. The live state *as defined
+   here* is thin: only 10% of targets were focused when tested, and focus drove 11% of
+   moves. So this says little about a richer "moment"; it says this one didn't matter.
+4. **Memory, not the soul, is slightly the stronger half** (P4 failed, not clearly). The
+   memory weight was fixed in advance, and it turned out strong (it changed 44% of choices).
+5. **The body carries nothing by itself** (an empty mind in a borrowed body strays as far
+   as in its own), and the soul alone doesn't care which body it is in (P8 failed). But a
+   copy with soul *and* memory is clearly a little closer to the original in its own body
+   (+10.9 +/-5.9 px), so once the mind is complete the body starts to show.
+6. **Another critter's soul beats the average soul** (-30.9 +/-17.7), and even the average
+   soul narrowly beats an empty mind. A real, sharp soul from someone else is a better guide
+   to this critter than a blurred average of everyone.
+7. Deaths: 31% of targets died within the 200 ticks in the reference run; empty minds died
+   most (38%), copies with a soul least (29-34%).
 
 ## Changes after explore
 
-(Any change made after seeing explore results, logged here before the confirm run.)
+Logged 2026-12-25, before the confirm run. No change to the world, layers, assays, measures
+or predictions. Added only: eight observations from the explore run, checked on the
+held-out seeds and not scored, and their report lines in `soul_identity.py`
+(`OBSERVATIONS`). Re-printing the explore report from the CSVs gives the same predictions.
+
+| ID | Observation (full window, paired by seed) | Explore |
+| --- | --- | --- |
+| O1 | Memory alone carries the individual: D(M) - D(none) < 0 | -102.6 +/-11.4 |
+| O2 | Memory adds to the soul: D(S+M) - D(S) < 0 | -101.4 +/-15.7 |
+| O3 | The soul adds to memory: D(S+M) - D(M) < 0 | -85.2 +/-12.3 |
+| O4 | With soul and memory, the body matters: D(S+M, swap) - D(S+M, own) > 0 | +10.9 +/-5.9 |
+| O5 | Another's soul beats the average soul: D(S_other) - D(S_avg) < 0 | -30.9 +/-17.7 |
+| O6 | The average soul still beats an empty mind: D(S_avg) - D(none) < 0 | -17.4 +/-14.9 |
+| O7 | The live state adds nothing to the soul over time: D(S+L) - D(S) not clearly below 0 | +1.5 +/-3.5 |
+| O8 | The body alone carries nothing: D(none, swap) - D(none, own), CI includes 0 | +2.8 +/-12.6 |
 
 ## Confirm result (held-out seeds 7000-7059, run once)
 

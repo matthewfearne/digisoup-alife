@@ -397,7 +397,31 @@ PREDICTIONS = [
 ]
 
 
+# Added after the explore run (logged in PREDICTIONS_v11.md): patterns seen on the explore
+# seeds, checked on the held-out seeds. Not scored as predictions. Rules as above, plus
+# "notlt" = not clearly below 0, and "null" = the CI includes 0.
+OBSERVATIONS = [
+    ("O1", "memory alone carries the individual: D(M) - D(none), full", "full", ("M", "own"), FLOOR, "lt"),
+    ("O2", "memory adds to the soul: D(S+M) - D(S), full", "full", ("S+M", "own"), ("S", "own"), "lt"),
+    ("O3", "soul adds to memory: D(S+M) - D(M), full", "full", ("S+M", "own"), ("M", "own"), "lt"),
+    ("O4", "with soul and memory, the body matters: D(S+M, swap) - D(S+M, own), full",
+     "full", ("S+M", "swap"), ("S+M", "own"), "gt"),
+    ("O5", "another's soul beats the average soul: D(S_other) - D(S_avg), full",
+     "full", ("S_other", "own"), ("S_avg", "own"), "lt"),
+    ("O6", "the average soul still beats an empty mind: D(S_avg) - D(none), full",
+     "full", ("S_avg", "own"), FLOOR, "lt"),
+    ("O7", "live state adds nothing to the soul over time: D(S+L) - D(S), full, not clearly below 0",
+     "full", ("S+L", "own"), ("S", "own"), "notlt"),
+    ("O8", "body alone carries nothing: D(none, swap) - D(none, own), full, CI includes 0",
+     "full", ("none", "swap"), FLOOR, "null"),
+]
+
+
 def clear(d, ci, rule):
+    if rule == "notlt":
+        return not (d + ci < 0)
+    if rule == "null":
+        return d - ci <= 0 <= d + ci
     return (d + ci < 0) if rule == "lt" else (d - ci > 0)
 
 
@@ -464,6 +488,15 @@ def report(base_rows, arows, label, seeds, seconds):
         print("  (Measure check 2 flagged: P1-P10 are reported as unreadable.)")
     if not m3:
         print("  (Measure check 3 flagged: P4 is a weak test.)")
+
+    print("\nOBSERVATIONS from the explore run, checked here (not scored as predictions)")
+    held = 0
+    for oid, lab, window, a, b, rule in OBSERVATIONS:
+        d, ci = paired(sm[window], a, b)
+        ok = clear(d, ci, rule)
+        held += ok
+        print(f"  {oid} {lab}: {d:+.1f} +/-{ci:.1f} -> {'holds' if ok else 'not clear'}")
+    print(f"\n  {held} of {len(OBSERVATIONS)} observations held.")
 
     print("\nEXPLORATORY, not scored")
     t1 = [r for r in arows if (r["layers"], r["body"]) == SELF]
