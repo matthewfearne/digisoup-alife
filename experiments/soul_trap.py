@@ -184,6 +184,22 @@ PREDICTIONS = [
 ]
 CROSS_WORLD_PREDICTIONS = {"P4": "H", "P5": "trust", "P6": "H"}   # the shadow gene each one uses
 
+# Added after the explore run (logged in PREDICTIONS_v10.md): patterns seen on the explore
+# seeds, checked on the held-out seeds. Not scored as predictions. Same form as PREDICTIONS.
+OBSERVATIONS = [
+    ("O1", "harsh_evolve: H shift", [(1, "shift_H", "harsh_evolve")], "lt"),
+    ("O2", "harsh_evolve: trust shift", [(1, "shift_trust", "harsh_evolve")], "lt"),
+    ("O3", "costly_evolve: H shift", [(1, "shift_H", "costly_evolve")], "lt"),
+    ("O4", "plain_evolve: w shift", [(1, "shift_w", "plain_evolve")], "gt"),
+    ("O5", "costly_evolve: w shift", [(1, "shift_w", "costly_evolve")], "gt"),
+    ("O6", "harsh: cold-zone rate, evolve - fixed", diff("cold_rate", "harsh_evolve", "harsh_fixed"), "lt"),
+    ("O7", "harsh: eaten, evolve - fixed", diff("deaths_predation", "harsh_evolve", "harsh_fixed"), "gt"),
+    ("O8", "harsh: repro chance, evolve - fixed", diff("repro_mean", "harsh_evolve", "harsh_fixed"), "gt"),
+    ("O9", "births: norepro_fixed - harsh_fixed", diff("births", "norepro_fixed", "harsh_fixed"), "gt"),
+    ("O10", "plain: eaten, evolve - fixed", diff("deaths_predation", "plain_evolve", "plain_fixed"), "lt"),
+]
+# O11 (a count, no CI): fewer evolving runs than fixed runs have a window with no critters.
+
 EXPLORATORY = (
     [(f"{w}_evolve: {g} shift (gene - shadow)", [(1, f"shift_{g}", f"{w}_evolve")])
      for w in WORLDS for g in GENES]
@@ -316,6 +332,22 @@ def report(rows, label, seeds, seconds, conditions, ticks):
             note = " (unreliable: measure check flagged this gene)"
         print(f"  {pid} {lab}: {d:+.5f} +/-{ci:.5f} -> {'PASS' if ok else 'FAIL'}{note}")
     print(f"\n  {passed} of {len(PREDICTIONS) + 1} predictions passed.")
+
+    print("\nOBSERVATIONS from the explore run, checked here (not scored as predictions; phase L)")
+    held = 0
+    for oid, lab, terms, rule in OBSERVATIONS:
+        d, ci = paired(rows, "L", terms)
+        ok = (d - ci > 0) if rule == "gt" else (d + ci < 0)
+        held += ok
+        print(f"  {oid} {lab}: {d:+.5f} +/-{ci:.5f} -> {'holds' if ok else 'not clear'}")
+    empty = empty_windows(rows)
+    crashed = lambda mode: sum(1 for (s, c), v in empty.items() if c.endswith(mode) and v > 0)  # noqa: E731
+    n_evolve, n_fixed = crashed("_evolve"), crashed("_fixed")
+    ok = n_evolve < n_fixed
+    held += ok
+    print(f"  O11 runs with a window of no critters, all evolving vs all fixed (a count, no CI): "
+          f"{n_evolve} vs {n_fixed} -> {'holds' if ok else 'not clear'}")
+    print(f"\n  {held} of {len(OBSERVATIONS) + 1} observations held.")
 
     print("\n  Births, deaths, cold-zone use and food left, phase-L means per window:")
     stats = {m: phase_means(rows, m, "L") for m in ("births", "deaths_predation", "deaths_starved",

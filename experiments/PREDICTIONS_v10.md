@@ -193,11 +193,84 @@ No change to the design.
 
 ## Explore result (seeds 0-29)
 
-_To be filled in after the explore run._
+Run 2026-12-24, 3,136 s. CSV: `results/soul_trap_explore_1798115191.csv`.
+
+**Reproduction check: PASS.** On all 30 seeds, `harsh_evolve` and `harsh_fixed` equal v9's
+`short_evolve` and `short_fixed` (12,000 rows, 576,000 values).
+**Measure check: OK** (all nine shadow comparisons include zero).
+**Manipulation check: OK.** Fixed souls' cold-zone time fell from 67% in `harsh` to 19% in
+`costly` (-0.48 +/-0.03).
+
+**4 of 8 predictions passed.**
+
+| | Result | |
+|---|---|---|
+| P1 at least 90% have paid the repro cost | `harsh_evolve` 0.897, `harsh_fixed` 0.882 | FAIL, narrowly |
+| P2 H falls in `norepro` | -2.70 +/-0.99 | **PASS** |
+| P3 w rises in `norepro` | +0.276 +/-0.100 | **PASS** |
+| P4 H shift smaller in `costly` than `harsh` | +1.11 +/-1.26 | FAIL (right way, not clear) |
+| P5 trust shift smaller in `costly` | +0.050 +/-0.160 | FAIL |
+| P6 H shift smaller in `plain` than `harsh` | +2.20 +/-1.60 | **PASS** |
+| P7 births gain larger in `norepro` than `costly` | +1.69 +/-2.20 | FAIL (right way, not clear) |
+| P8 evolved souls hide less in `norepro` | -0.195 +/-0.049 | **PASS** |
+
+Phase-L gene shifts (gene minus its shadow) in each world:
+
+| World | w shift | H shift | trust shift |
+|---|---|---|---|
+| `harsh` (both traps) | +0.18 clear | -2.46 clear | -0.15 clear |
+| `norepro` (idle trap only) | +0.28 clear | -2.70 clear | -0.09 not clear |
+| `costly` (repro trap only) | +0.18 clear | -1.35 clear | -0.10 not clear |
+| `plain` (neither) | +0.13 clear, just | -0.26 not clear | +0.00 |
+
+What the explore seeds show:
+
+1. **The repro trap isn't what drives the escape.** With the repro cut removed (`norepro`),
+   look-ahead falls as far as in `harsh` and season weight rises further (P2, P3), and
+   evolved souls still hide about a fifth less (P8). P1 missed its threshold by a hair: 88-
+   90% of critters in `harsh` have had their repro chance cut. Evolved critters in `harsh`
+   do keep a slightly higher repro chance (O8, +0.004), so a small part of the cut is
+   avoided, but it isn't needed for the gene shifts.
+2. **The look-ahead drop needs a cold zone that matters.** With neither trap (`plain`) H
+   doesn't move (-0.26, not clear) and trust doesn't either. In `costly` H falls about half
+   as far as in `harsh` (-1.35, clear against zero but not clearly smaller than `harsh`'s).
+   So the free refuge carries most of it, but not all.
+3. **Season weight rises everywhere.** w is clearly above its shadow in all four worlds,
+   even `plain`. Whatever selects for it, it isn't the cold zone.
+4. **Births.** On these seeds evolving beat fixed on births in no world clearly (`harsh`
+   +1.6 +/-1.9). v9 found it clearly on both its seed sets. Removing the repro cut raises
+   births a lot (`norepro_fixed` vs `harsh_fixed`, +3.0 +/-1.9).
+5. **Where cold is costly, nobody hides.** Cold-zone time is 18-21% in `costly` and
+   `plain` for evolved and fixed souls alike, and fixed souls there are eaten more than
+   evolved ones in `plain` (O10). Runs with a window of no critters: 0 of 120 evolving
+   against 11 of 120 fixed, 10 of them in the free-cold worlds.
+
+**A possible mechanism (a hypothesis, not tested):** look-ahead steers by the worst value
+over the coming seasons. A free cold zone is the one place where a tick costs nothing, so
+its value stays near zero while every other zone carries upkeep and, in some season, the
+blight or toxic damage. The longer the horizon, the more every other zone looks bad and
+the more the cold zone wins. A shorter horizon is less pessimistic, so critters leave the
+cold and forage. Where the cold zone costs upkeep like any other, it is not a safe zero,
+and the long horizon no longer funnels critters into it.
 
 ## Changes after explore
 
-_To be filled in, if any, before the confirm run._
+Made 2026-12-24, after reading the explore result and before the confirm run. No change to
+worlds, genes, conditions, measures or predictions.
+
+- Added eleven observations to the script, to be checked on the confirm seeds. They are
+  not scored as predictions:
+  - O1-O5, gene shifts: H and trust fall in `harsh`; H falls in `costly`; w rises in
+    `plain` and `costly`.
+  - O6, evolved souls hide less in `harsh`; O7, they are eaten more there; O8, they keep a
+    higher repro chance there.
+  - O9, more births in `norepro_fixed` than `harsh_fixed`.
+  - O10, in `plain`, evolved souls are eaten less than fixed ones.
+  - O11, fewer evolving runs than fixed runs have a window with no critters (a count, no
+    CI).
+- Re-printing the report from the explore CSV gives the same reproduction, measure and
+  manipulation checks and predictions as above, and all 11 observations hold. They hold by
+  construction, since they were chosen from these seeds.
 
 ## Confirm result (held-out seeds 6000-6059, run once)
 
