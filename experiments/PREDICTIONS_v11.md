@@ -338,4 +338,70 @@ held-out seeds and not scored, and their report lines in `soul_identity.py`
 
 ## Confirm result (held-out seeds 7000-7059, run once)
 
-(Filled in after the confirm run, whatever it shows.)
+Run 2026-12-25, once, 2,237 s, 1,200 targets (20 per seed). Files:
+`results/soul_identity_confirm_assays_1798151936.csv` and
+`results/soul_identity_confirm_windows_1798151936.csv`.
+
+**Measure checks.**
+1. Machinery exact for 1,200 of 1,200 targets.
+2. A mind matters: D(none) - D(self), full = +176.7 +/-10.5. OK.
+3. Memory changed 45.0% of steering choices. OK. Focus drove 10.2% of moves.
+
+**7 of 10 predictions passed.**
+
+| ID | Explore | Confirm | |
+| --- | --- | --- | --- |
+| P1 | -86.4 +/-15.0 | -94.8 +/-12.4 | PASS |
+| P2 | early -3.5 +/-2.3, late -3.9 +/-5.3 | early -2.2 +/-1.1, late -2.9 +/-2.2 | **FAIL** (the late trace is now clear) |
+| P3 | -82.5 +/-16.9 | -92.0 +/-11.9 | PASS |
+| P4 | -16.2 +/-20.3 | -6.0 +/-14.1 | FAIL |
+| P5 | +1.0 +/-0.8 | +0.7 +/-0.3 | PASS (clear, but under 1 px) |
+| P6 | 1.01 | 0.99 | PASS |
+| P7 | -87.6 +/-17.9 | -101.1 +/-10.9 | PASS |
+| P8 | +1.6 +/-11.3 | +1.8 +/-6.0 | FAIL |
+| P9 | -69.0 +/-15.9 | -64.8 +/-12.1 | PASS |
+| P10 | -38.1 +/-15.3 | -43.9 +/-9.2 | PASS |
+
+**7 of 8 observations held.**
+
+| ID | Confirm | |
+| --- | --- | --- |
+| O1 memory alone carries the individual | -100.8 +/-10.3 | holds |
+| O2 memory adds to the soul | -80.8 +/-9.1 | holds |
+| O3 the soul adds to memory | -74.7 +/-9.5 | holds |
+| O4 with soul and memory, the body matters | +1.7 +/-2.7 | **not clear** |
+| O5 another's soul beats the average soul | -20.9 +/-10.6 | holds |
+| O6 the average soul still beats an empty mind | -30.0 +/-14.7 | holds |
+| O7 the live state adds nothing to the soul over time | -1.0 +/-1.5 | holds |
+| O8 the body alone carries nothing | +8.1 +/-9.8 | holds |
+
+Identity scores, own body, full window (explore / confirm): live state 0.02 / 0.02; soul
+0.47 / 0.54; memory 0.55 / 0.57; soul + memory 1.01 / 0.99; average soul 0.09 / 0.17;
+another's soul 0.26 / 0.29. Souls agreed only partly on both sets: another soul picked the
+same zone as the target's own 42% / 43% of the time, the average soul 37% / 38%.
+
+**What v11 settles (held on both seed sets):**
+
+1. **Soul and memory together are the whole individual.** A copy with both behaves as the
+   original does when it carries on with fresh chance (identity 1.01 and 0.99). Each alone
+   carries about half, and each adds clearly to the other.
+2. **The soul is individual.** A critter's own soul keeps it far closer to its path than the
+   average soul of everyone alive (P9) or another critter's soul (P10). Souls share a
+   culture (the average soul still beats an empty mind), but each is also a person.
+3. **The live state carries almost nothing.** Its identity score is 0.02 on both sets. On
+   top of soul and memory it changes paths by under 1 px in the first 20 ticks. P2 failed on
+   the confirm seeds only because the tiny echo left a tiny lasting trace (about 3 px out of
+   300), the way the failure reasons above foresaw.
+4. **Memory and soul carry about equal shares**; memory is not clearly stronger or weaker
+   (P4 failed on both sets, in the same direction).
+5. **The body carries nothing that shows here.** An empty mind in a borrowed body strays as
+   far as in its own, a soul is as much itself in either body (P8 failed on both sets), and
+   on the confirm seeds even a full mind no longer showed its own body's mark (O4).
+
+**Limits.** "Identity" here is behavioural: how closely a copy's path follows the
+original's over 200 ticks. The live state was deliberately simple and thin (a 20-tick focus
+held by about 9-10% of targets when tested, plus a hurt flag), so v11 shows that *this*
+moment carries little, not that no richer moment could. Memory's weight was fixed before any
+run and turned out strong (it changed 44-45% of choices); a weaker weight would shift the
+split between soul and memory. The body here is only a genome, energy and age; its genes
+change step size and temperature tolerance, which may simply be too little to show.
