@@ -284,9 +284,10 @@ ticks, 6,841 s. CSV: `results/soul_trap_confirm_1798122778.csv`.
 `norepro` (-0.72 +/-0.71) and `costly` (-0.99 +/-0.73), and shadow trust, `harsh` against
 `plain` (-0.09 +/-0.08). In this seed set the `harsh` runs' shadow H drifted lower than
 the others'. As set out in advance, the cross-world predictions on H and trust (P4, P5,
-P6) are reported as unreliable. Three flags in nine tests is more than luck usually gives
-(about 1 in 25 chance of three or more), so the drift in H, a coarse gene that moves in
-whole steps, is wider than the 95% CIs assume.
+P6) are reported as unreliable. Three flags in nine tests would be rare by luck if the tests
+were independent (about 1 in 100), but they all share the same `harsh` runs, so one
+unusual drift there flags several at once. Either way, drift in H, a coarse gene that
+moves in whole steps, is wider than the 95% CIs assume.
 
 **4 of 8 predictions passed**, the same number as on explore but not the same set.
 
