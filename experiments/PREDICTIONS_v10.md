@@ -274,4 +274,72 @@ worlds, genes, conditions, measures or predictions.
 
 ## Confirm result (held-out seeds 6000-6059, run once)
 
-_To be filled in after the confirm run._
+Run 2026-12-25, once, unchanged from the explore run: 60 seeds x 8 conditions, 20,000
+ticks, 6,841 s. CSV: `results/soul_trap_confirm_1798122778.csv`.
+
+**Manipulation check: OK.** Fixed souls' cold-zone time fell from 62% in `harsh` to 19% in
+`costly` (-0.43 +/-0.03).
+
+**Measure check: FLAGGED** on three of nine comparisons: shadow H, `harsh` against
+`norepro` (-0.72 +/-0.71) and `costly` (-0.99 +/-0.73), and shadow trust, `harsh` against
+`plain` (-0.09 +/-0.08). In this seed set the `harsh` runs' shadow H drifted lower than
+the others'. As set out in advance, the cross-world predictions on H and trust (P4, P5,
+P6) are reported as unreliable. Three flags in nine tests is more than luck usually gives
+(about 1 in 25 chance of three or more), so the drift in H, a coarse gene that moves in
+whole steps, is wider than the 95% CIs assume.
+
+**4 of 8 predictions passed**, the same number as on explore but not the same set.
+
+| | Explore (0-29) | Confirm (6000-6059) |
+|---|---|---|
+| P1 at least 90% have paid the repro cost | FAIL 0.897 / 0.882 | FAIL 0.919 / 0.891 |
+| P2 H falls in `norepro` | PASS | **PASS** -2.33 +/-0.67 |
+| P3 w rises in `norepro` | PASS | **PASS** +0.154 +/-0.081 |
+| P4 H shift smaller in `costly` than `harsh` | FAIL | FAIL +0.87 +/-1.03 (unreliable) |
+| P5 trust shift smaller in `costly` | FAIL | FAIL -0.017 +/-0.115 (unreliable) |
+| P6 H shift smaller in `plain` than `harsh` | PASS | FAIL +0.64 +/-1.03 (unreliable) |
+| P7 births gain larger in `norepro` than `costly` | FAIL | **PASS** +1.41 +/-1.29 |
+| P8 evolved souls hide less in `norepro` | PASS | **PASS** -0.190 +/-0.037 |
+
+Phase-L gene shifts on the confirm seeds:
+
+| World | w shift | H shift | trust shift |
+|---|---|---|---|
+| `harsh` | +0.20 clear | -1.58 clear | -0.06 not clear |
+| `norepro` | +0.15 clear | -2.33 clear | -0.09 not clear |
+| `costly` | +0.12 clear | -0.70 not clear | -0.07 not clear |
+| `plain` | +0.08 not clear | -0.94 clear | -0.07 not clear |
+
+Evolve minus fixed, confirm seeds: births +2.2 +/-1.3 (`harsh`), +1.7 +/-1.0 (`norepro`),
++0.3 +/-0.8 (`costly`), +0.1 +/-0.9 (`plain`); cold-zone rate -0.18 and -0.19 where cold is
+free, -0.02 and -0.03 where it is costly.
+
+**7 of 11 observations held.** Not clear: O2 (trust falls in `harsh`), O3 (H falls in
+`costly`), O4 (w rises in `plain`), O8 (evolved souls keep a higher repro chance in
+`harsh`). Held: O1 (H falls in `harsh`), O5 (w rises in `costly`), O6 and O7 (in `harsh`
+evolved souls hide less and are eaten more), O9 (removing the repro cut raises births),
+O10 (in `plain` evolved souls are eaten less), O11 (runs with a window of no critters:
+2 of 240 evolving against 9 of 240 fixed, all in the free-cold worlds).
+
+**What v10 settles (held on both seed sets):**
+1. **The repro cut is not what evolution escapes.** With it removed, look-ahead still falls
+   and season weight still rises (P2, P3), and evolved souls still hide about a fifth less
+   (P8). P1 missed its 90% threshold both times, by a little: 88-92% of critters in `harsh`
+   have paid the cut. v9's guess, as v9 worded it, was wrong in its mechanism.
+2. **The free refuge is where the bolder soul pays.** Only where the cold zone is free do
+   evolved souls hide much less than fixed ones (about 18-19 points, against 2-3 where it
+   is costly), and only there do they clearly out-breed them (confirm; P7). Crashed runs
+   were all in the free-cold worlds, mostly fixed.
+3. **Season weight rises with or without a cold trap** (clear in `harsh`, `norepro` and
+   `costly` on both seed sets; in `plain` clear only on explore). It is not about the cold.
+
+**Not settled:**
+- **Whether the look-ahead drop needs the refuge.** It was largest in the free-cold worlds
+  on both seed sets (-2.3 to -2.7 against -0.3 to -1.4), but on the confirm seeds H also
+  fell clearly in `plain`, and none of the cross-world comparisons was clear there, with
+  the shadow-H drift flagged. Looking ahead less seems to pay a little everywhere and a lot
+  where there is a free place to hide.
+- **Trust.** The drop that v9 found in `short` on both seed sets was not clear here on the
+  confirm seeds in any world. It is a small effect at best.
+- **The mechanism.** The pessimistic look-ahead pulling critters into the free cold zone
+  is still a hypothesis.
