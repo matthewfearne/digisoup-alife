@@ -348,3 +348,110 @@ straight replication of v11's numbers.
 
 Smoke timing: 325 s per seed on one core at the first weights, under the 15-minute limit;
 targets stay at 8.
+
+## Explore result (seeds 0-29)
+
+An earlier explore launch was cut off when a session ended; it wrote no output and no file,
+so no explore result was seen before this run. 1,195 s, 960 targets (32 per seed).
+Reproduction vs v5 (seeds 0-1): 2,100 values, 0 mismatches, PASS.
+
+**Measure checks: all OK.** Machinery 960 of 960; a mind matters (+166.6 +/- 13.1 px); the
+moment present in 95.7% of targets (stay plan 84.8%, go plan 6.9%, none 8.3%; mood present
+47.6%); removing the moment shifts ticks 1-20 by 4.5 px against memory's 2.3 px (ratio 1.97);
+mood changed the path of 50.0% of targets and carries 0.44 of the moment's early effect, the
+plan 91.2% and 0.72. In the base run mood changed the stride on 47.7% of moves.
+
+**Identity by window** (1 = the original carrying on, 0 = an empty mind):
+
+| Run | 1-20 | 21-50 | 51-100 | 101-200 | full |
+|---|---|---|---|---|---|
+| L (moment only) | **0.90** | 0.74 | 0.59 | 0.48 | 0.55 |
+| S (soul only) | 0.33 | 0.40 | 0.46 | 0.48 | 0.46 |
+| M (memory only) | 0.66 | 0.67 | 0.64 | 0.60 | 0.62 |
+| S+M | 0.89 | 0.94 | 0.96 | 0.96 | 0.96 |
+| S+M+L_other | -0.11 | 0.18 | 0.49 | 0.62 | 0.52 |
+| S+M+Lmood | 0.94 | 0.98 | 1.00 | 1.01 | 1.01 |
+| S+M+Lplan | 0.97 | 0.98 | 0.97 | 0.98 | 0.98 |
+
+**Predictions: 9 of 10 passed.**
+
+| | Result | |
+|---|---|---|
+| P1 moment carries the individual now | -38.2 +/- 3.4 px | PASS |
+| P2 a real share (>= 0.25) | 0.90 | PASS |
+| P3 fades to under half by ticks 101-200 | 0.90 -> 0.48 | **FAIL** (narrowly) |
+| P4 S+M hold (>= 0.75 at 101-200) | 0.96 | PASS |
+| P5 without its moment, not the same at first | +4.5 +/- 1.4 px | PASS |
+| P6 own moment beats another's | +46.9 +/- 3.0 px | PASS |
+| P7 another's moment misleads | +42.4 +/- 3.1 px | PASS |
+| P8 mood carries part | -2.0 +/- 1.0 px | PASS |
+| P9 plan carries part | -3.2 +/- 1.6 px | PASS |
+| P10 S and M each 0.25-0.75 | S 0.46, M 0.62 | PASS |
+
+**P3, looked at properly (analysis chosen after seeing results).** Identity is a level: how
+far the copy is from the original so far. A moment that has stopped acting still leaves the
+copy where it put it, so its level stays up even once it does nothing. The question P3 was
+after is whether the moment is *still acting*, which is a rate: how fast the copy strays.
+Compared with an empty mind, bucket by bucket (paired by seed), the moment-only copy strays
+clearly slower until about tick 70 (ticks 51-60: -10.2 +/- 3.7 px; 61-70: -4.2 +/- 3.2), and
+from about tick 80 on it strays at the empty mind's rate (every bucket's CI includes 0). Over
+ticks 101-200 its drift is +0.025 +/- 0.115 px/tick against the empty mind. The soul is still
+acting there (-0.200 +/- 0.127 px/tick); memory's late effect is not clear (-0.062 +/- 0.103),
+which fits its 100-tick fade. So on these seeds the moment stops acting after about 70-80
+ticks, and the 0.48 it still shows late is the head start it left, not a moment that lasts.
+This is a lead for the confirm seeds (O1-O3 below), not a pass for P3.
+
+**Pre-set splits (not scored).** Where the target was mid-way through a go plan (66
+targets), the moment was decisive and short: P5 +17.6 +/- 7.5 px, P9 -18.7 +/- 8.1 px, and L's
+identity fell from 0.97 to 0.20 by ticks 101-200. Where it had no plan (80 targets), copying
+the plan did nothing, as it should (P9 +0.0). With mood present (457 targets) the moment-only
+identity stayed higher late (0.98 -> 0.67) and memory carried far more than the soul (M 0.98,
+S 0.16); with mood absent (503) the reverse (S 0.69, M 0.35). Recent meals sit in memory as
+well as in contentment, so where a critter has just eaten, its recent past carries it.
+
+**What the explore seeds show, before confirm:**
+- In the instant, the moment carries more of the individual than anything else: on its own
+  0.90 of the next 20 ticks, against memory 0.66 and soul 0.33.
+- It stops acting after about 70-80 ticks; soul keeps acting to the end. That is the line
+  between "who you are right now" and "who you are for good" in this world (by rate, not by
+  P3's level, so not yet a scored result).
+- A moment is individual: another critter's moment makes a copy with its own soul and memory
+  worse than an empty mind for the first 20 ticks, and the copy only drifts back towards
+  itself as its own soul and memory take over (-0.11 -> 0.62).
+
+**Caveats.**
+- How strong the moment is, was set by the gate (mood weights x2). "0.90" is a property of
+  that setting, not of moments in general. What does not depend on the setting so directly:
+  that it stops acting while the soul goes on, and that it is individual.
+- A borrowed moment's plan points at the partner's goal zone, which is somewhere else, so
+  P6/P7 mostly show that someone else's plan marches you off to the wrong place. v12 has no
+  run that borrows only another's mood, so the borrowed result cannot be split into feeling
+  and plan.
+- Plans drive about 92% of moves, so soul and memory act mostly through which goal each plan
+  picks; this mind differs from v11's.
+- "Null" observations (O1, O3, O8, O9) only say no difference was found, not that there is
+  none; O1's CI (+/- 0.115 px/tick) is about half the soul's late effect, so a small lingering
+  moment is not ruled out.
+
+## Changes after explore (logged before the confirm run)
+
+No change to the world, mind, weights, runs, measures or predictions. Ten observations seen
+on the explore seeds are added to the report, to be checked on the confirm seeds, not scored.
+"Drift" = (D at ticks 191-200 - D at ticks 101-110) / 90, px per tick. "Holds" means: clearly
+below 0 (lt), clearly above 0 (gt), or CI includes 0 (null).
+
+| | Observation | Measure | Explore | Rule |
+|---|---|---|---|---|
+| O1 | The moment stops acting late | drift(L) - drift(none) | +0.025 +/- 0.115 | null |
+| O2 | The soul still acts late | drift(S) - drift(none) | -0.200 +/- 0.127 | lt |
+| O3 | Memory has stopped acting late too | drift(M) - drift(none) | -0.062 +/- 0.103 | null |
+| O4 | The moment alone beats memory alone at first | D(L) - D(M), 1-20 | -10.5 +/- 2.9 | lt |
+| O5 | Another's moment is worse than an empty mind at first | D(S+M+L_other) - D(none), 1-20 | +4.6 +/- 3.8 | gt |
+| O6 | Adding the moment brings a full copy closer over the whole test | D(S+M+L) - D(S+M), full | -7.0 +/- 4.7 | lt |
+| O7 | Mood's mark lasts | D(S+M+Lmood) - D(S+M), full | -7.9 +/- 3.6 | lt |
+| O8 | The plan's mark does not last | D(S+M+Lplan) - D(S+M), full | -2.9 +/- 4.3 | null |
+| O9 | Plan and mood carry alike at first | D(S+M+Lplan) - D(S+M+Lmood), 1-20 | -1.2 +/- 1.8 | null |
+| O10 | Another's moment harms over the whole test | D(S+M+L_other) - D(S+M), full | +72.9 +/- 6.9 | gt |
+
+Re-printing the report from the explore CSVs gives the same measure checks and predictions,
+and all ten observations hold on the explore seeds by construction.

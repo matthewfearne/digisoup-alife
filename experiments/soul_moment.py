@@ -376,6 +376,8 @@ def strength_ratio(sm):
 
 
 def clear(d, ci, rule):
+    if rule == "null":
+        return d - ci <= 0 <= d + ci
     return (d + ci < 0) if rule == "lt" else (d - ci > 0)
 
 
@@ -403,6 +405,33 @@ PREDICTIONS = [
      ("full", ("S", "M"), 0.25, 0.75)),
 ]
 LIVE_PREDICTIONS = {"P1", "P2", "P3", "P5", "P6", "P7", "P8", "P9"}
+
+
+# Added after the explore run (logged in PREDICTIONS_v12.md): patterns seen on the explore
+# seeds, checked on the held-out seeds, not scored as predictions. "drift" is how fast a copy
+# strays from the original late in the test: (D at ticks 191-200 - D at ticks 101-110) / 90,
+# px per tick. Rules: "lt" / "gt" = clearly below / above 0, "null" = the CI includes 0.
+OBSERVATIONS = [
+    ("O1", "the moment stops acting: late drift of L - late drift of none", "drift", "L", "none", "null"),
+    ("O2", "the soul still acts late: late drift of S - late drift of none", "drift", "S", "none", "lt"),
+    ("O3", "memory has stopped acting late too: late drift of M - late drift of none", "drift", "M", "none", "null"),
+    ("O4", "the moment alone beats memory alone at first: D(L) - D(M), ticks 1-20", "t1_20", "L", "M", "lt"),
+    ("O5", "another's moment is worse than an empty mind at first: D(S+M+L_other) - D(none), ticks 1-20",
+     "t1_20", "S+M+L_other", "none", "gt"),
+    ("O6", "adding the moment brings a full copy closer over the whole test: D(S+M+L) - D(S+M), full",
+     "full", "S+M+L", "S+M", "lt"),
+    ("O7", "mood's mark lasts: D(S+M+Lmood) - D(S+M), full", "full", "S+M+Lmood", "S+M", "lt"),
+    ("O8", "the plan's mark does not last: D(S+M+Lplan) - D(S+M), full", "full", "S+M+Lplan", "S+M", "null"),
+    ("O9", "plan and mood carry alike at first: D(S+M+Lplan) - D(S+M+Lmood), ticks 1-20",
+     "t1_20", "S+M+Lplan", "S+M+Lmood", "null"),
+    ("O10", "another's moment harms over the whole test: D(S+M+L_other) - D(S+M), full",
+     "full", "S+M+L_other", "S+M", "gt"),
+]
+
+
+def add_drift(arows):
+    for r in arows:
+        r["drift"] = (float(r["d19"]) - float(r["d10"])) / 90
 
 
 def score(sm_by_window, kind, det):
@@ -434,7 +463,8 @@ SPLITS = [
 
 
 def report(base_rows, arows, label, seeds, seconds, cfg):
-    names = [w for w, _, _ in WINDOWS]
+    add_drift(arows)
+    names = [w for w, _, _ in WINDOWS] + ["drift"]
     print(f"Soul inheritance v12 (a fair test of the live moment), {label}: seeds {seeds[0]}-{seeds[-1]} "
           f"({len(seeds)}), {TOTAL_TICKS} ticks, assays at {', '.join(map(str, ASSAY_TICKS))}, "
           f"{ASSAY_LEN} ticks each ({seconds:.0f}s)")
@@ -548,6 +578,18 @@ def rest(arows, sm, show, names, flags):
     for part, pid in (("S+M+Lmood", "P8"), ("S+M+Lplan", "P9")):
         if not part_flags[part]:
             print(f"  (Measure check 5 flagged for {part[5:]}: {pid} is a weak test.)")
+
+    print("\nOBSERVATIONS from the explore run, checked here (not scored as predictions)")
+    held = 0
+    for oid, lab, window, a, b, rule in OBSERVATIONS:
+        d, ci, n = paired(sm[window], a, b)
+        ok = clear(d, ci, rule)
+        held += ok
+        unit = " px/tick" if window == "drift" else ""
+        print(f"  {oid} {lab}: {d:+.3f} +/-{ci:.3f}{unit} -> {'holds' if ok else 'not clear'}" if window == "drift"
+              else f"  {oid} {lab}: {d:+.1f} +/-{ci:.1f} -> {'holds' if ok else 'not clear'}")
+        _ = unit
+    print(f"\n  {held} of {len(OBSERVATIONS)} observations held.")
 
     print("\nPRE-SET SPLITS (reported, not scored)")
     for lab, keep in SPLITS:
