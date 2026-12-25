@@ -455,3 +455,92 @@ below 0 (lt), clearly above 0 (gt), or CI includes 0 (null).
 
 Re-printing the report from the explore CSVs gives the same measure checks and predictions,
 and all ten observations hold on the explore seeds by construction.
+
+## Confirm result (held-out seeds 8000-8059, run once)
+
+2,522 s, 1,914 targets (31.9 per seed).
+
+**Measure checks: all OK.** Machinery 1,914 of 1,914; a mind matters (+161.1 +/- 7.7 px); the
+moment present in 96.3% of targets (stay plan 87.0%, go 6.4%, none 6.6%; mood present 46.8%);
+removing the moment shifts ticks 1-20 by 4.4 px against memory's 2.0 px (ratio 2.16); mood
+changed the path of 48.9% of targets and carries 0.49 of the moment's early effect, the plan
+92.8% and 0.67.
+
+**Identity by window:**
+
+| Run | 1-20 | 21-50 | 51-100 | 101-200 | full |
+|---|---|---|---|---|---|
+| L (moment only) | **0.90** | 0.77 | 0.59 | 0.49 | 0.56 |
+| S (soul only) | 0.37 | 0.42 | 0.43 | 0.46 | 0.45 |
+| M (memory only) | 0.69 | 0.72 | 0.68 | 0.64 | 0.66 |
+| S+M | 0.90 | 0.95 | 0.96 | 0.95 | 0.95 |
+| S+M+L_other | -0.12 | 0.18 | 0.47 | 0.58 | 0.49 |
+| S+M+Lmood | 0.95 | 0.98 | 0.99 | 0.99 | 0.98 |
+| S+M+Lplan | 0.97 | 0.99 | 0.98 | 0.98 | 0.98 |
+
+**Predictions: 9 of 10 passed, the same nine as on explore.**
+
+| | Explore | Confirm | |
+|---|---|---|---|
+| P1 moment carries the individual now | -38.2 +/- 3.4 | -38.7 +/- 2.0 | PASS |
+| P2 a real share (>= 0.25) | 0.90 | 0.90 | PASS |
+| P3 fades to under half by 101-200 | 0.90 -> 0.48 | 0.90 -> 0.49 | **FAIL** both |
+| P4 S+M hold (>= 0.75) | 0.96 | 0.95 | PASS |
+| P5 without its moment, not the same at first | +4.5 +/- 1.4 | +4.4 +/- 0.8 | PASS |
+| P6 own moment beats another's | +46.9 +/- 3.0 | +48.1 +/- 2.3 | PASS |
+| P7 another's moment misleads | +42.4 +/- 3.1 | +43.7 +/- 2.2 | PASS |
+| P8 mood carries part | -2.0 +/- 1.0 | -2.2 +/- 0.6 | PASS |
+| P9 plan carries part | -3.2 +/- 1.6 | -3.0 +/- 0.8 | PASS |
+| P10 S and M each 0.25-0.75 | S 0.46, M 0.62 | S 0.45, M 0.66 | PASS |
+
+**Observations: 8 of 10 held.**
+
+| | Explore | Confirm | |
+|---|---|---|---|
+| O1 the moment stops acting late (drift, null) | +0.025 +/- 0.115 | -0.043 +/- 0.086 | holds |
+| O2 the soul still acts late (drift, lt) | -0.200 +/- 0.127 | -0.177 +/- 0.083 | holds |
+| O3 memory has stopped acting late (drift, null) | -0.062 +/- 0.103 | -0.102 +/- 0.066 | **not clear**: memory is still acting |
+| O4 moment alone beats memory alone at first | -10.5 +/- 2.9 | -9.1 +/- 1.6 | holds |
+| O5 another's moment worse than empty at first | +4.6 +/- 3.8 | +5.2 +/- 2.0 | holds |
+| O6 adding the moment helps over the whole test | -7.0 +/- 4.7 | -7.4 +/- 3.0 | holds |
+| O7 mood's mark lasts | -7.9 +/- 3.6 | -4.9 +/- 2.2 | holds |
+| O8 the plan's mark does not last (null) | -2.9 +/- 4.3 | -4.7 +/- 2.8 | **not clear**: its mark lasts too |
+| O9 plan and mood alike at first (null) | -1.2 +/- 1.8 | -0.8 +/- 0.9 | holds |
+| O10 another's moment harms over the whole test | +72.9 +/- 6.9 | +75.0 +/- 7.0 | holds |
+
+**When the moment stops acting (exploratory, the same reading as on explore).** Bucket by
+bucket against an empty mind, the moment-only copy strays clearly slower until about tick 60
+(ticks 51-60: -5.3 +/- 2.3 px), catches up a little in ticks 71-90 (+4.8 +/- 1.6, +2.5 +/-
+1.7), and from then on strays at the empty mind's rate, with one of the last eleven buckets
+clearly off (ticks 141-150, -3.2 +/- 1.9), about what chance gives.
+
+**What v12 settles (held on both seed sets):**
+1. **In the instant, the moment carries more of the individual than anything else.** On its
+   own it carries 0.90 of the next 20 ticks, against memory 0.66-0.69 and soul 0.33-0.37.
+   Even with soul and memory in place, leaving it out makes a clear difference at first
+   (P5) and over the whole test (O6).
+2. **It stops acting within about 60-80 ticks; the soul and memory go on.** The moment-only
+   copy ends up straying at an empty mind's rate (O1), while the soul (O2) and, on the confirm
+   seeds, memory (O3 not clear on the null side: -0.102 +/- 0.066) still slow it to the end.
+   P3, which asked this by identity level, failed on both seed sets because a moment that has
+   stopped still leaves the copy where it put it (0.90 -> 0.48-0.49).
+3. **A moment is individual, and someone else's takes you over.** With its own soul and
+   memory but another critter's moment, a copy is further from itself than an empty mind for
+   the first 20 ticks (O5), and only drifts back to 0.58 by ticks 101-200 as its own soul and
+   memory take over.
+4. **Both parts of the moment carry it, about equally at first** (P8, P9, O9). Both leave a
+   mark that lasts on top of soul and memory (O7 holds; O8, the plan's mark not lasting, was
+   wrong on the confirm seeds).
+
+**Limits.**
+- How much the moment carries in the instant (0.90) follows from the strength the gate set.
+  What depends on it less: that the moment stops acting while soul and memory go on, and
+  that it is individual.
+- O1 is a null result. On the confirm seeds its CI reaches -0.129 px/tick, about three
+  quarters of the soul's late effect, so a small lingering moment is not ruled out. What is
+  clear is the bucket pattern: strong, then gone within about 60-80 ticks.
+- The borrowed-moment result mixes feeling and plan, and a borrowed plan points at the
+  partner's goal zone; v12 has no run that borrows only another's mood.
+- Plans drive about 92% of moves, so this mind differs from v11's; v12 does not reproduce
+  v11's numbers, it answers v11's open question in a world built to test it.
+- Identity is behavioural: how closely a copy's path follows the original's.
