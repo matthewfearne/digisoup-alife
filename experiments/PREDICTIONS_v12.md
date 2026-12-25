@@ -229,4 +229,122 @@ tick and mood only at decisions. I expect P7 to pass narrowly.
 
 ## Smoke test, strength gate and checks
 
-(Filled in after the script is written, before any explore seed is run.)
+### First smoke test (seed 9999): the gate passed, but mood never acted
+
+All checks passed first (see the second smoke test below for the final run of each). The first
+smoke run on seed 9999 took 267 s and passed the strength gate as written: the moment was
+present in 93.8% of targets, and removing it shifted ticks 1-20 by 6.7 px against memory's
+3.9 px (ratio 1.70).
+
+The gate checked the live state as a whole, not its parts, and the whole was all plan:
+
+- Plans drove 92.4% of moves. Only 2.6% of moves were fresh steering decisions, and mood, as
+  first written, acted only at those decisions (the steering chance and the stay-or-leave
+  values). It changed 1.9% of them, about one move in 2,000.
+- `S+M+Lmood` gave exactly the same paths as `S+M` for all 32 targets (mood changed the
+  path of 0 of 32), and `S+M+Lplan` exactly the same as the full mind.
+
+So mood was present but inert: the same mistake as v11's live state, moved to a new place.
+P8 would have tested a part that never acts. The tuning rule (doubling the weights) cannot
+fix a channel that never fires, so this is a design fault, not a weight question.
+
+**Disclosure:** the smoke report was meant to show only the checks and the gate, but it
+printed the distance table for seed 9999 first. That is how the fault was seen. Seed 9999 is
+the smoke seed, not an explore or confirm seed, and no explore or confirm seed had been run.
+
+### Changes after the first smoke test, before any explore seed
+
+1. **Mood acts on every move.** On every move except a flinch (plan moves and random steps
+   alike), the stride becomes `max(1, round(stride x (1 + STRIDE x a - SETTLE x c)))`, with
+   `STRIDE = 1.0` and `SETTLE = 0.5`. Alarm makes the critter agitated (longer strides),
+   contentment makes it settled (shorter strides). This changes the size of random steps, not
+   the number of random calls.
+2. **Alarm can break a plan to stay.** A critter on a stay plan with alarm at least 0.25 drops
+   the plan, so it re-decides with alarm pushing it out of its zone.
+3. **The steering-chance and stay-or-leave channels stay** as first written.
+4. **A strength check for each part (measure check 5), added to the gate:** for mood alone
+   (`S+M+Lmood`) and the plan alone (`S+M+Lplan`), each must
+   - change the ticks 1-20 path of at least 25% of targets, compared with `S+M`, and
+   - carry at least 0.25 of the whole moment's effect in ticks 1-20:
+     `(D(S+M) - D(S+M+part)) / (D(S+M) - D(S+M+L)) >= 0.25`.
+   On the explore and confirm runs, a part that fails check 5 makes its prediction (P8 for
+   mood, P9 for the plan) a weak test.
+5. **Tuning rule for check 5:** if mood fails it on seed 9999, multiply all five mood weights
+   by 2 (SETTLE capped at 0.75, the steering chance capped at 1) and rerun seed 9999, at most
+   three rounds. If it still fails, stop and report to Matt before any explore seed. The plan
+   and `PLAN_TICKS` are not tuned; if the plan part fails, stop and report.
+6. **The smoke report no longer prints the distance table**, only the checks and the gate.
+
+Unit checks added for the new channels: at alarm 0.5 a 10-px stride becomes 15, at
+contentment 0.5 it becomes 8; a stay plan with alarm 0.24 is kept and with alarm 0.25 ends.
+With mood weights 0, both channels are off, so the reproduction checks are unchanged.
+
+### Checks after the changes
+
+- **Reproduction vs v11** (mood weights 0, plans in v11's form, 5 targets, seeds 0-1): 60
+  base rows (2,340 values) and 320 assay rows (8,320 values) equal v11's committed explore
+  data, 0 mismatches. A 1e-12 nudge is caught in each.
+- **Reproduction vs v5** (memory, plans and mood off): 60 rows, 2,100 values, 0 mismatches;
+  nudge caught.
+- **No leaks** (seed 0, v12 settings, 2 targets per assay, 2,300 ticks): the base run with
+  assays equals the base run without, 989 values, 0 mismatches; nudge caught. Machinery exact
+  6 of 6; 11 runs per target.
+- **Unit checks**, all as specified: alarm 0.5 after one pain, 0.75 after two, 0.276 after 30
+  calm ticks; contentment 0.5 after a meal, 0.050 after 69 ticks; calm choice among ties,
+  alarm leaves its zone, contentment stays; mood that does not change the choice leaves the
+  random state unchanged; steering chance 0.30 calm, 0.60 at full alarm; a go plan from the
+  zone centre reaches its goal at tick 21, holds 39 ticks and stays in the goal zone; a flinch
+  ends a plan; a stay plan brings a critter back into its zone; a fresh steering decision sets
+  a 39-tick plan; stride and alarm-break as above; each run installs exactly its parts and
+  never touches the body; `S+M+L_other` carries the partner's live state.
+
+### Second smoke test (seed 9999, after the changes): gate FAILED
+
+325 s. Machinery exact 32 of 32; a mind matters (+149.4 px); the moment present in 96.9% of
+targets (stay plan 81.2%, go plan 12.5%, mood present 37.5%). Mood now changed the stride on
+47.3% of moves, and alarm ended 2,171 stay plans in the base run.
+
+- **Check 4 failed:** removing the whole moment shifted ticks 1-20 by -0.5 px, removing
+  memory by +3.5 px (ratio -0.14, needs 0.75).
+- **Check 5 was scored wrongly by the script:** both parts' effects were negative (mood -0.8
+  px, plan -2.4 px, so adding them moved the copy *further* from the original in ticks 1-20),
+  and dividing by the negative whole made them look like large positive shares, so the script
+  printed OK. Fixed before any tuning round: a part now also needs a positive effect. Read
+  correctly, both parts failed check 5. (Its labels also printed "ood" and "lan", a slicing
+  typo, fixed.)
+
+Following the tuning rule as written: all five mood weights x2 (SETTLE capped at 0.75, the
+steering chance at 1), rerun seed 9999, at most three rounds (x2, x4, x8), stopping at the
+first pass. If none passes, stop and report to Matt before any explore seed.
+
+### Tuning rounds (seed 9999) and frozen weights
+
+| Round | Present | Check 4 ratio | Mood: paths changed / share of effect | Plan: paths changed / share | Gate |
+|---|---|---|---|---|---|
+| x2 | 100.0% | 3.07 (4.9 vs 1.6 px) | 62.5% / 0.49 (+2.4 px) | 90.6% / 0.44 (+2.2 px) | **PASS** |
+| x4 | 93.8% | 1.46 (2.8 vs 1.9 px) | 62.5% / 0.43 (+1.2 px) | 87.5% / 0.69 (+1.9 px) | PASS |
+| x8 | 93.8% | 3.41 (5.3 vs 1.6 px) | 46.9% / -0.21 (-1.1 px) | 90.6% / 0.90 (+4.8 px) | FAIL (mood) |
+
+The rule said stop at the first pass. The loop that ran the rounds ran all three before I
+read any of them (a slip in the loop, not a choice); the first pass, x2, is taken and the
+later rounds are ignored. **Frozen for explore and confirm:** `MOOD_STEER = 0.6`, `FLEE = 6`,
+`SATED = 6`, `STRIDE = 2`, `SETTLE = 0.75`; `PLAN_TICKS = 40`, soul and memory as v11. With
+these, the no-leak check was rerun: 989 values equal, nudge caught, machinery exact 6 of 6.
+
+**What the gate does and does not show.** All of these effects are a few pixels on paths that
+stray 30-40 px in ticks 1-20, measured on one seed with 32 targets and no confidence
+interval. x4 passing and x8 failing on mood is not a steady trend, which suggests noise. So
+the gate shows that both parts of the moment now act (mood changes the stride on about half
+of all moves and the path of most targets; the plan drives about 92% of moves), not that
+their strength is pinned down. Measure checks 4 and 5 on the explore and confirm runs, paired
+over seeds with confidence intervals, are the real strength test, and their flags decide
+which predictions are weak tests.
+
+**A side effect to keep in view:** with 40-tick plans that include staying, plans drive about
+92% of moves and fresh steering decisions are 3-4% of moves (v11: about 30%). Soul and memory
+now act mainly through which goal each plan picks. That makes v12's critters a different
+mind from v11's, so P10 (soul and memory each 0.25-0.75) is a check in this world, not a
+straight replication of v11's numbers.
+
+Smoke timing: 325 s per seed on one core at the first weights, under the 15-minute limit;
+targets stay at 8.
