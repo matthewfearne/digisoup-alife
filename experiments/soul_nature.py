@@ -648,6 +648,50 @@ GENE_PREDICTIONS = ("P1", "P2", "P3", "P4", "P5", "P6")
 CROSS_PREDICTIONS = ("P3", "P4")
 
 
+# Added after the explore run (logged in PREDICTIONS_v13.md): patterns seen on the explore
+# seeds, checked on the held-out seeds, not scored as predictions. Gene observations must hold
+# in every world listed; "diff" observations use targets with a live moment, both worlds pooled.
+# Rules: "lt" / "gt" = clearly below / above 0, "null" = the CI includes 0.
+OBSERVATIONS = [
+    ("O1", "evolution makes the mood fast: tau_mood, real - shadow (log10 ticks)", "gene",
+     ("tau_mood", None, WORLDS, "lt")),
+    ("O2", "...and the plan short: tau_plan, real - shadow (log10 ticks)", "gene", ("tau_plan", None, WORLDS, "lt")),
+    ("O3", "...and memory long: tau_mem, real - shadow (log10 ticks)", "gene", ("tau_mem", None, WORLDS, "gt")),
+    ("O4", "memory ends up slower than the mood: tau_mem - tau_mood, real - shadow", "gene",
+     ("tau_mem", "tau_mood", WORLDS, "gt")),
+    ("O5", "evolution turns the soul down where dangers move: w_soul, real - shadow (x)", "gene",
+     ("w_soul", None, ("restless",), "lt")),
+    ("O6", "the soul's own pace is not selected: tau_soul, real - shadow (log10 ticks)", "gene",
+     ("tau_soul", None, WORLDS, "null")),
+    ("O7", "memory alone carries more than the soul alone at first: D(M) - D(S), ticks 1-20", "diff",
+     ("t1_20", "M", "S", "lt")),
+    ("O8", "a borrowed plan alone harms less than a whole borrowed moment: "
+           "D(S+M+Lmood+plan_other) - D(S+M+L_other), ticks 1-20", "diff",
+     ("t1_20", "S+M+Lmood+plan_other", "S+M+L_other", "lt")),
+]
+
+
+def observations(pg, sm_live):
+    print("OBSERVATIONS from the explore run, checked here (not scored as predictions)")
+    held = 0
+    for oid, lab, kind, det in OBSERVATIONS:
+        if kind == "gene":
+            a, b, worlds, rule = det
+            parts, oks = [], []
+            for wd in worlds:
+                d, h, n = ci(gene_diff(pg, wd, a, b))
+                oks.append(clear(d, h, rule))
+                parts.append(f"{wd} {fmt(d, h)}")
+            ok, text = all(oks), "; ".join(parts)
+        else:
+            window, a, b, rule = det
+            d, h, n = paired(sm_live[window], a, b)
+            ok, text = clear(d, h, rule), f"{fmt(d, h)} px"
+        held += ok
+        print(f"  {oid} {lab}: {text} -> {'holds' if ok else 'not clear'}")
+    print(f"\n  {held} of {len(OBSERVATIONS)} observations held.\n")
+
+
 def fmt(d, half, unit=""):
     return f"{d:+.3f} +/-{half:.3f}{unit}" if abs(d) < 1 else f"{d:+.2f} +/-{half:.2f}{unit}"
 
@@ -674,6 +718,7 @@ def report(base_rows, arows, label, seeds, seconds, ticks, targets):
         print("Smoke test: gene results, predictions, identity tables and splits are not printed.")
         return
     predictions(pg, sm_live, sm_all, worlds, flags)
+    observations(pg, sm_live)
     extras(base_rows, arows, pg, sm_all, sm_live, sm_world, worlds, ticks, names)
 
 

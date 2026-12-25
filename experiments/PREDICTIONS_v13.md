@@ -340,3 +340,106 @@ changed for it.
 
 Expected run time from the smoke test: about 455 s of one core per world, so explore (60 world
 runs plus the reproduction check) about an hour and confirm about two.
+
+## Explore result (seeds 0-29)
+
+3,878 s. Reproduction vs v12 (seeds 0-1, genes fixed): 764 rows, 32,208 values, 0 mismatches,
+PASS. 1,920 targets (64 per seed over both worlds), 1,757 with a live moment.
+
+**Measure checks: all OK.** Machinery 1,920 of 1,920; a mind matters (+141.9 +/- 9.1 px);
+shadows do not tell the worlds apart (all eight CIs include 0); every part alive in both worlds
+(soul weight 0.71-0.78 x, memory 1.07-1.09 x, mood 0.78-0.89 x, each clearly shifting ticks
+1-20 when removed; plans drive 81-83% of moves); a live moment in 91.5% of targets; selection
+acting in both worlds (`still`: tau_mem, tau_mood, tau_plan; `restless`: those and w_soul).
+No run lost all its critters.
+
+**Phase L genes (mean over seeds):**
+
+| Gene | still real / shadow | restless real / shadow | real - shadow (still; restless) |
+|---|---|---|---|
+| w_soul | 0.78 / 0.95 x | 0.72 / 1.04 x | -0.17 +/- 0.25; **-0.33 +/- 0.21** |
+| w_mem | 1.09 / 1.15 x | 1.07 / 1.09 x | -0.06 +/- 0.22; -0.01 +/- 0.24 |
+| w_mood | 0.78 / 0.83 x | 0.89 / 0.99 x | -0.05 +/- 0.23; -0.10 +/- 0.28 |
+| tau_soul | 103 / 162 ticks | 109 / 108 ticks | -0.20 +/- 0.39; +0.00 +/- 0.35 (log10) |
+| learn_soul | 0.12 / 0.12 | 0.10 / 0.09 | +0.02 +/- 0.23; +0.05 +/- 0.26 (log10) |
+| tau_mem | 148 / 69 ticks | 247 / 81 ticks | **+0.33 +/- 0.29; +0.48 +/- 0.30** |
+| tau_mood | 25 / 134 ticks | 37 / 153 ticks | **-0.73 +/- 0.27; -0.62 +/- 0.30** |
+| tau_plan | 43 / 87 ticks | 39 / 96 ticks | **-0.31 +/- 0.30; -0.40 +/- 0.28** |
+
+**Predictions: 5 of 11 passed.**
+
+| | Result | |
+|---|---|---|
+| P1 soul slower than mood (real - shadow) | still +0.53 +/- 0.54; restless +0.62 +/- 0.44 | **FAIL** (still misses by 0.006) |
+| P2 soul slower than plan | still +0.11 +/- 0.50; restless +0.40 +/- 0.53 | **FAIL** |
+| P3 soul forgets faster in restless | +0.03 +/- 0.27 | **FAIL** |
+| P4 soul's pace follows the world more than mood's | -0.14 +/- 0.28 | **FAIL** |
+| P5 evolution keeps the moment (w_mood) | still -0.05 +/- 0.23; restless -0.10 +/- 0.28 | **FAIL** |
+| P6 evolution keeps the soul (w_soul) | still -0.17 +/- 0.25; restless -0.33 +/- 0.21 | **FAIL** (turned down in restless) |
+| P7 moment carries more than soul at first | -25.0 +/- 3.4 px | PASS |
+| P8 soul still acts after the moment stops | -0.162 +/- 0.101 px/tick | PASS |
+| P9 own moment beats another's | +49.6 +/- 4.8 px | PASS |
+| P10 a feeling is individual on its own | +3.6 +/- 1.1 px | PASS |
+| P11 another's feeling is worse than none | +1.2 +/- 0.9 px | PASS |
+
+**Identity by window** (targets with a live moment, both worlds):
+
+| Run | 1-20 | 21-50 | 51-100 | 101-200 | full |
+|---|---|---|---|---|---|
+| L (moment only) | 0.83 | 0.72 | 0.61 | 0.55 | 0.60 |
+| S (soul only) | 0.28 | 0.27 | 0.28 | 0.34 | 0.31 |
+| M (memory only) | 0.63 | 0.65 | 0.64 | 0.63 | 0.63 |
+| S+M | 0.77 | 0.81 | 0.84 | 0.86 | 0.85 |
+| S+M+L_other | -0.10 | -0.08 | -0.13 | -0.03 | -0.06 |
+| S+M+Lplan+mood_other | 0.92 | 0.93 | 0.94 | 0.93 | 0.93 |
+| S+M+Lmood+plan_other | -0.05 | -0.02 | -0.06 | 0.04 | 0.01 |
+
+**What the explore seeds show, before confirm:**
+- **Evolution does draw a line between "now" and "for good", but not where I put it.** It
+  makes the moment fast (mood fades over 25-37 ticks, against shadows of about 140; plans held
+  about 40 ticks, against about 90) and makes memory slow (148-247 ticks, against shadows of
+  70-80). Memory ends up about ten times slower than the mood (O4 below). The soul's own pace
+  (forgetting and learning rate) is not selected at all: those genes end where their shadows
+  do. So P1 and P2 fail because the soul is not the slow part; memory is.
+- **The evolved moment lands near v12's hand settings** (mood 30 ticks, plans 40). So v12's
+  settings were not unnatural for this world, but v12 did not find them; here evolution chose
+  them.
+- **Evolution does not favour the inherited soul.** Its weight drifts below its shadow in both
+  worlds and is clearly turned down in `restless` (still falling at tick 19,000). Memory's
+  weight and the mood's weight are not moved.
+- **The identity results hold with nature-set strengths** (P7-P11): in the instant the moment
+  carries the most (0.83), memory next (0.63), the soul least (0.28), and the soul's pull is
+  still acting late when the moment's has stopped. A borrowed feeling alone is individual and
+  mildly harmful (P10, P11); a borrowed plan does almost all of a borrowed moment's harm
+  (`S+M+Lmood+plan_other` -0.05 against `S+M+L_other` -0.10), so v12's borrowed-moment result
+  was mostly the plan, as suspected.
+
+**Caveats.**
+- 36 generations. Some genes were still moving at the end (`w_soul` in `restless`, `tau_mem`).
+- "Not selected" for the soul's pace means no move was seen, not that none exists.
+- P1 failed in `still` by a hair; the gene behind it (`tau_mood`) moved clearly. The prediction
+  failed because the soul did not move, which is its own result.
+- A soul that forgets in about 100 ticks (where its genes drifted) loses most of what it
+  inherited early in a 500-1,000 tick life. That may be why its weight is not favoured, or a
+  sign that inherited place knowledge pays little in these worlds; v13 cannot tell which.
+
+## Changes after explore (logged before the confirm run)
+
+No change to the worlds, genes, runs, measures or predictions. Eight observations seen on the
+explore seeds are added to the report, to be checked on the confirm seeds, not scored. Gene
+observations must hold in every world listed.
+
+| | Observation | Measure | Explore | Rule |
+|---|---|---|---|---|
+| O1 | Evolution makes the mood fast | `tau_mood`, real - shadow, both worlds | -0.73 +/- 0.27; -0.62 +/- 0.30 | lt |
+| O2 | ...and the plan short | `tau_plan`, real - shadow, both worlds | -0.31 +/- 0.30; -0.40 +/- 0.28 | lt |
+| O3 | ...and memory long | `tau_mem`, real - shadow, both worlds | +0.33 +/- 0.29; +0.48 +/- 0.30 | gt |
+| O4 | Memory ends up slower than the mood | `tau_mem - tau_mood`, real - shadow, both worlds | +1.06 +/- 0.43; +1.10 +/- 0.40 | gt |
+| O5 | Evolution turns the soul down where dangers move | `w_soul`, real - shadow, restless | -0.33 +/- 0.21 | lt |
+| O6 | The soul's own pace is not selected | `tau_soul`, real - shadow, both worlds | -0.20 +/- 0.39; +0.00 +/- 0.35 | null |
+| O7 | Memory alone carries more than the soul alone at first | `D(M) - D(S)`, ticks 1-20 | -15.9 +/- 3.5 px | lt |
+| O8 | A borrowed plan alone harms less than a whole borrowed moment | `D(S+M+Lmood+plan_other) - D(S+M+L_other)`, ticks 1-20 | -2.3 +/- 1.2 px | lt |
+
+O6 is a null: it can only say no move was found. Re-printing the report from the explore CSVs
+gives the same measure checks and predictions; all eight observations hold on the explore seeds
+by construction.
