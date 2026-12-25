@@ -405,3 +405,32 @@ moment carries little, not that no richer moment could. Memory's weight was fixe
 run and turned out strong (it changed 44-45% of choices); a weaker weight would shift the
 split between soul and memory. The body here is only a genome, energy and age; its genes
 change step size and temperature tolerance, which may simply be too little to show.
+
+## Correction after confirm (analysis chosen after seeing results)
+
+The headline "the live state carries almost nothing (0.02)" was wrong as stated. It averages
+over every target, but only targets that were mid-focus when tested had any live state to
+copy: 60 of 600 on explore, 103 of 1,200 on confirm. For the other 90%, "copy the live state"
+copied an empty focus and a hurt flag that lasts one tick, so it could not differ from an
+empty mind. The 0.02 measures how often a live state existed, not what it carried.
+
+Split by whether the target was mid-focus (identity on the same scale as above; px are
+`D(empty mind) - D(live state only)`, mean over seeds with a 95% CI):
+
+| | Explore, mid-focus (n=60) | Confirm, mid-focus (n=103) | Not mid-focus (both) |
+|---|---|---|---|
+| Identity, ticks 1-20 | 0.49 | 0.38 | 0.00 |
+| Identity, ticks 21-200 | 0.15 | 0.11 | 0.00 |
+| Live state alone vs empty, ticks 1-20 | +37.6 ± 23.0 px | +23.5 ± 10.4 px | |
+| Live state alone vs empty, ticks 1-200 | +44.3 ± 57.9 px | +43.7 ± 27.9 px | |
+| Live state on top of soul+memory, ticks 1-20 | +16.5 ± 16.8 px | +7.5 ± 4.3 px | |
+
+So where a moment existed, it carried a real share of the individual: about two fifths of
+the first 20 ticks on its own, clearly on both seed sets, and on the confirm seeds a lasting
+effect over the full 200 ticks. On top of soul and memory it still added a little early on
+the confirm seeds. This split was not pre-registered and the explore groups are small, so it
+is a lead to test, not a result. What v11 does show is that its design could not answer the
+question about the moment: the live state was absent most of the time, it held only a
+choice soul and memory had already made, and it lasted a tenth of the test window. The smoke
+test measured memory's strength (58% of choices) but never checked the live state's, which
+should have been caught before explore.
