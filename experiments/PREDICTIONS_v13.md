@@ -279,3 +279,64 @@ worlds.
   (P8), but by less than in v12.
 - P9 and P10 pass. I expect P11 to fail: another critter's alarm makes the copy leave a zone
   it had no reason to leave, but that rarely sends it further off than having no mood does.
+
+## Checks and smoke test (before any explore seed)
+
+Script: `soul_nature.py`, subclassing v12. `src/` and every earlier script are unchanged.
+
+**A count slip in this file.** "Plus the reference and the machinery check: 16 runs per
+target" should say 15: the table lists 13 runs. The script runs the 13 listed runs plus the
+reference and the machinery check. No change to the design.
+
+**How the per-critter forgetting is built.** v5 stores every soul against one world-wide
+fading scale (effective value = stored x scale). A critter whose `tau_soul` gives exactly the
+world's forgetting keeps using that scale, so fixed mode runs v12's own arithmetic; any other
+critter keeps its own scale, which the world fades after each tick and folds back into the
+stored values when it falls below 1e-100. One side effect: v5's window measures of fear
+(`fear_toxic`, `fear_blight`, `fear_old`) read an own-scale critter's soul before that tick's
+fade is applied. No v13 prediction uses them.
+
+**Reproduction against v12** (seeds 0 and 1; every critter's genes set directly to v12's
+values, mutation off, `still`, 3,000 ticks, v12's assay ticks, targets and runs): 764 of 764
+rows (60 base, 704 assay), 32,208 values, 0 mismatches: PASS. The same with the gene
+generator also drawn from at every birth: 0 mismatches: PASS, so gene draws do not touch the
+world's random stream. A 1e-12 nudge to a base value and to an assay value was caught each
+time.
+
+**No leaks** (seed 7, `restless`, evolving, 3,000 ticks, assays at 1000, 1250 and 2250 with all
+13 runs, 3 targets): the base run's rows with assays on equal those with assays off, 1,860
+values including every gene mean, 0 mismatches; nudge caught. Machinery exact for 9 of 9
+targets.
+
+**`restless` equals `still` up to tick 1999** (seed 7, evolving): 20 windows, 1,220 values, 0
+mismatches; the worlds differ after the first move at tick 2000 (44 values differ); nudge
+caught.
+
+**Unit checks: 45 of 45 pass.** The gene maps hit their ranges and v12's values; each gene
+sets exactly its parameter; the soul learns at `learn_soul` in its own zone only and forgets
+at each critter's own rate (1,679 of 1,679 values checked over a tick), including when the
+scale is folded back in; memory's pull fades at `tau_mem` and `w_mem = 0` switches it off;
+the soul and memory weights decide between conflicting soul and memory choices as expected,
+and with `w_soul = 0` and no memory or mood every option is alike; mood fades at `tau_mood`
+and `w_mood = 0` switches all five mood effects off; a steering decision starts a plan of
+`tau_plan` ticks; children's genes and shadows are the parent's plus small noise, stay in
+0-1, and copy exactly with mutation off; replacing every shadow with other values leaves a
+300-tick run unchanged (1,296 values); in `restless` the dangers move at 1500 (v5's change),
+2000 and 2500 only, to legal zones, the old zone gets back its kind, and the new zones' food
+rots; each of the six run types checked installs exactly the soul, memory, mood and plan it
+names. On the first unit run one check failed because of the test, not the script: an earlier
+test had left the parent's gene at 0, where clipping can cancel a mutation. It passes with the
+parent's genes set away from the clips.
+
+**Smoke test (seed 9999, blind, both worlds on one core): 909 s**, under the 20-minute limit,
+so targets stay at 8 and runs at 20,000 ticks. Machinery exact for 64 of 64 targets; a mind
+matters (+159.8 px); a live moment in 96.9% of targets. Measure checks 4 and 6 print as not
+met because with one seed there is no confidence interval, so nothing can be "clear"; they are
+read on the explore seeds. Both worlds kept critters throughout (lowest window mean 53.5).
+On this one seed the shadow genes wander a long way over 20,000 ticks (for example the
+`still` shadow of `w_soul` goes from 0.50 to 0.78 in u), so drift is large and selection will
+need to show over 30 seeds. That is the main risk already named in this file; nothing is
+changed for it.
+
+Expected run time from the smoke test: about 455 s of one core per world, so explore (60 world
+runs plus the reproduction check) about an hour and confirm about two.
