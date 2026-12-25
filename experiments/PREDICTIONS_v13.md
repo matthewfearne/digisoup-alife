@@ -443,3 +443,93 @@ observations must hold in every world listed.
 O6 is a null: it can only say no move was found. Re-printing the report from the explore CSVs
 gives the same measure checks and predictions; all eight observations hold on the explore seeds
 by construction.
+
+## Confirm result (held-out seeds 9000-9059, run once)
+
+7,783 s, 3,838 targets (64 per seed over both worlds), 3,418 with a live moment. No run lost
+all its critters.
+
+**Measure checks.** Machinery 3,838 of 3,838; a mind matters (+136.8 +/- 5.7 px); every part
+alive in both worlds (soul 0.76-0.78 x, memory 1.09-1.12 x, mood 0.76-0.90 x, plans driving
+80% of moves, each clearly shifting ticks 1-20 when removed); a live moment in 89.1% of
+targets; selection acting in both worlds. **Check 3 flagged:** the shadow of `tau_plan` differs
+between the worlds (+0.245 +/- 0.163), so P3 and P4 are reported as unreliable. With eight
+shadow genes each tested at 95%, one flag happens by chance about a third of the time; the
+other seven shadows show no difference.
+
+**Phase L genes:**
+
+| Gene | still real / shadow | restless real / shadow | real - shadow (still; restless) |
+|---|---|---|---|
+| w_soul | 0.78 / 0.95 x | 0.76 / 1.01 x | **-0.17 +/- 0.16; -0.25 +/- 0.18** |
+| w_mem | 1.09 / 1.00 x | 1.12 / 1.01 x | +0.09 +/- 0.16; +0.11 +/- 0.19 |
+| w_mood | 0.76 / 1.05 x | 0.90 / 0.97 x | **-0.29 +/- 0.18**; -0.06 +/- 0.16 |
+| tau_soul | 79 / 114 ticks | 115 / 158 ticks | -0.16 +/- 0.25; -0.14 +/- 0.23 (log10) |
+| learn_soul | 0.13 / 0.10 | 0.11 / 0.09 | +0.11 +/- 0.19; +0.07 +/- 0.17 (log10) |
+| tau_mem | 209 / 126 ticks | 188 / 95 ticks | +0.22 +/- 0.22; **+0.30 +/- 0.19** |
+| tau_mood | 29 / 133 ticks | 33 / 142 ticks | **-0.66 +/- 0.24; -0.63 +/- 0.23** |
+| tau_plan | 30 / 90 ticks | 40 / 158 ticks | **-0.47 +/- 0.18; -0.60 +/- 0.21** |
+
+**Predictions: 6 of 11 passed.**
+
+| | Explore | Confirm | |
+|---|---|---|---|
+| P1 soul slower than mood | +0.53 +/- 0.54; +0.62 +/- 0.44 (FAIL) | +0.51 +/- 0.32; +0.49 +/- 0.30 | **PASS** |
+| P2 soul slower than plan | +0.11 +/- 0.50; +0.40 +/- 0.53 (FAIL) | +0.32 +/- 0.31; +0.46 +/- 0.31 | **PASS** |
+| P3 soul forgets faster in restless | +0.03 +/- 0.27 | +0.16 +/- 0.20 | FAIL (unreliable) |
+| P4 soul's pace follows the world more | -0.14 +/- 0.28 | +0.10 +/- 0.26 | FAIL (unreliable) |
+| P5 evolution keeps the moment | -0.05; -0.10 | **-0.29 +/- 0.18**; -0.06 +/- 0.16 | FAIL both |
+| P6 evolution keeps the soul | -0.17; **-0.33** | **-0.17 +/- 0.16; -0.25 +/- 0.18** | FAIL both |
+| P7 moment carries more than soul at first | -25.0 +/- 3.4 | -25.5 +/- 2.2 | PASS both |
+| P8 soul still acts after the moment stops | -0.162 +/- 0.101 | -0.124 +/- 0.058 | PASS both |
+| P9 own moment beats another's | +49.6 +/- 4.8 | +47.9 +/- 3.8 | PASS both |
+| P10 a feeling is individual on its own | +3.6 +/- 1.1 | +2.7 +/- 0.9 | PASS both |
+| P11 another's feeling is worse than none | +1.2 +/- 0.9 (PASS) | +0.07 +/- 0.58 | **FAIL** |
+
+**Observations: 7 of 8 held.**
+
+| | Explore | Confirm | |
+|---|---|---|---|
+| O1 mood made fast | -0.73; -0.62 | -0.66 +/- 0.24; -0.63 +/- 0.23 | holds |
+| O2 plan made short | -0.31; -0.40 | -0.47 +/- 0.18; -0.60 +/- 0.21 | holds |
+| O3 memory made long | +0.33; +0.48 | +0.22 +/- 0.22; +0.30 +/- 0.19 | **not clear** in `still` |
+| O4 memory slower than mood | +1.06; +1.10 | +0.88 +/- 0.36; +0.93 +/- 0.32 | holds |
+| O5 soul turned down in restless | -0.33 | -0.25 +/- 0.18 | holds |
+| O6 soul's pace not selected (null) | -0.20; +0.00 | -0.16 +/- 0.25; -0.14 +/- 0.23 | holds |
+| O7 memory alone beats soul alone at first | -15.9 | -17.6 +/- 2.3 | holds |
+| O8 borrowed plan harms less than whole borrowed moment | -2.3 | -1.3 +/- 0.8 | holds |
+
+**Identity by window** (targets with a live moment): moment alone 0.84 -> 0.57 from ticks 1-20
+to 101-200; memory alone 0.66 -> 0.68; soul alone 0.27 -> 0.32; own soul and memory with
+another's moment -0.07 -> 0.01; with another's plan only -0.04 -> 0.03; with another's mood only
+0.94 -> 0.95.
+
+**What v13 settles (held on both seed sets):**
+1. **Evolution makes the moment fast.** Mood fades over 25-37 ticks and plans last 30-43
+   ticks, against shadows of 90-160, in both worlds. The "now" layer is short because nature
+   makes it short, not only because I set it so in v12, and it lands close to v12's settings.
+2. **Relative to the moment, the soul and memory are slow** (P1, P2 on the larger confirm set;
+   O4 on both). But the soul is slow only relatively: its own pace is never selected (O6), so
+   its genes stay wherever chance leaves them. Memory ends up about six to ten times slower
+   than the mood; on its own it is clearly made longer in `restless` on both seed sets and in
+   `still` on explore only (O3).
+3. **Evolution does not favour the inherited soul.** Its weight is turned down where dangers
+   move on both seed sets, and in `still` on the confirm set (P6 fails, O5 holds). The mood's
+   weight is also turned down in `still` on the confirm set.
+4. **With nature setting every strength, the identity results stand:** in the instant the
+   moment carries the most of the individual (0.83-0.84), memory next (0.63-0.66), the soul
+   least (0.27-0.28); the soul's pull still acts after the moment's has stopped (P8); a
+   critter's own moment beats another's, mostly through the plan (P9, O8); and another's
+   feelings alone pull a copy measurably away from itself (P10).
+
+**Not settled:**
+- Whether another's feelings are worse than having none (P11 passed on explore, not on
+  confirm).
+- Whether memory's own pace is selected in `still` (O3).
+- How the soul's pace and the moment's respond to moving dangers (P3, P4: failed and flagged).
+
+**Limits.** 36 generations, and some genes were still moving at the end. "Not selected" means
+no change was seen. The soul's genes drifted to forget in about 80-160 ticks, so an inherited
+soul fades early in a 500-1,000 tick life; whether that is why its weight is turned down, or
+whether inherited place knowledge pays little in these worlds, v13 cannot separate. v14
+(predictions committed before this result) asks it directly.
