@@ -544,3 +544,20 @@ clearly off (ticks 141-150, -3.2 +/- 1.9), about what chance gives.
 - Plans drive about 92% of moves, so this mind differs from v11's; v12 does not reproduce
   v11's numbers, it answers v11's open question in a world built to test it.
 - Identity is behavioural: how closely a copy's path follows the original's.
+
+## Correction (found while planning v13)
+
+"What v12 settles", point 2, says the moment stops acting within about 60-80 ticks while the
+soul and memory go on, and the explore section calls that the line between "who you are right
+now" and "who you are for good". That timing was built in, not found:
+
+- Mood fades with a 30-tick time constant and plans last 40 ticks, both set in this file. A
+  moment that stops acting within 60-80 ticks is what those settings give.
+- The soul's forgetting (0.001 per tick, set in v4) and memory's 100-tick fade (set in v11)
+  are also settings.
+- How much each part counts was set too, as the limits above already said for the 0.90.
+
+So the "now versus for good" line restates the design. What v12 did find that was not built
+in: a critter's own moment beats another's (P6), another's moment is worse than an empty mind
+at first (O5), and the moment's mark outlasts the moment (O6, O7). v13 lets evolution set
+each part's pace and strength, to test whether the line appears without my settings.
