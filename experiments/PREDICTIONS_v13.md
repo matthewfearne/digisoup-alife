@@ -1,0 +1,281 @@
+# Soul inheritance v13: let evolution set the soul, memory and moment
+
+Written 2026-12-25, before any v13 code exists. Builds on v12 (`soul_moment.py`) by
+subclassing, with `src/` and every earlier script unchanged.
+
+## Why v13
+
+v11 and v12 asked what carries the individual: soul, memory or the live moment (the working
+stand-in for consciousness). v12 reported that the moment carries most of the individual in
+the instant (0.90 of the next 20 ticks) but stops acting within about 60-80 ticks, while the
+soul goes on. It called that the line between "who you are right now" and "who you are for
+good".
+
+**I set that line myself.** Re-reading v12 to plan this:
+
+- The moment fades because I built it to: mood decays with a 30-tick time constant and plans
+  last 40 ticks. A moment that stops acting within 60-80 ticks is what those settings give.
+- The soul lasts because I set its forgetting to 0.001 per tick (a half-life of about 700
+  ticks) in v4. Memory fades over 100 ticks because I set that in v11.
+- How much each part counts was also mine: the soul's scale from v4, memory's weight from
+  v11, and the moment's strength from v12's tuning rule. v12's own caveats said the 0.90
+  followed from that setting.
+
+So v12's "now versus for good" result restates its design. What v12 found that was not
+built in: a critter's own moment beats a borrowed one, a borrowed moment is worse than none,
+and the moment leaves a mark that outlasts it.
+
+v13 takes my hand off those settings. How long each part lasts and how much each counts
+become inherited genes, and natural selection inside the sim sets them. Each gene has a
+shadow copy that does nothing, to show how far genes move by chance. What stays designed is
+only what each part *is*:
+
+- **soul:** feelings about places (a value for each of the 25 zones, and caution); blended
+  from the dead at birth, so it is the only part that passes across death;
+- **memory:** the critter's own big events (where, when, how good or bad); dies with it;
+- **moment:** its present state (alarm, contentment and its current plan); dies with it.
+
+The questions:
+
+1. **Does evolution make the moment fast and the soul slow by itself?** If it does, the split
+   between "you right now" and "you for good" is real in this world, not something I put in.
+   If it does not, the split was my invention.
+2. **Does the soul's pace follow the world's?** In a world where dangers keep moving, old
+   knowledge of places goes stale. If the soul's memory shortens there while the moment's
+   pace stays put, each part has its own job: the soul tracks the world, the moment tracks
+   what is happening to the critter.
+3. **Is a moment set by nature still individual, and is a borrowed *feeling* (not only a
+   borrowed plan) misleading?** v12 could not split a borrowed moment into feeling and plan,
+   and a borrowed plan points at somewhere else.
+4. **Does evolution keep the moment at all?** It may switch it off. That would also be an
+   answer: in this world, as built, a moment does not pay.
+
+## The world
+
+v12's world: v5's harsh world (ten-times upkeep, cold zones free, two toxic zones at 3 per
+tick, a blight zone at 8 per tick for 25 ticks of every 250, starting at tick 125), with v12's
+critters and `dead_100` souls (a newborn's soul is a blend of 100 souls from the last 300
+deaths). v5's one change at tick 1500 happens in both worlds. Runs last **20,000 ticks**
+(about 36 generations: the population averages about 90 and makes about 16 births per 100
+ticks in v12's world).
+
+Two worlds, paired by seed:
+
+| World | Dangers after tick 1500 |
+|---|---|
+| `still` | Never move again. Knowledge of where the toxic zones are stays true for good. |
+| `restless` | Both toxic zones move every 500 ticks, at ticks 2000, 2500, ..., 19,500. |
+
+In `restless`, each move takes the zone that stops being toxic back to the kind it had before
+it became toxic (fertile for the zone v5's change already turned fertile), and the new toxic
+zone is drawn from the zones that are not toxic and not the blight, by a generator seeded by
+the seed alone (`random.Random(seed * 104_729 + 31)`), so the world's own random draws are
+untouched. The new zone's food rots, as at v5's change. The blight and the cold, hot and
+fertile zones never move in either world.
+
+The two worlds are identical up to tick 1999.
+
+## The genes
+
+Every critter carries eight genes, each a number u between 0 and 1 mapped onto a range, so
+that no part starts favoured:
+
+| Gene | Range | What it sets | v12's value |
+|---|---|---|---|
+| `w_soul` | 0-2 x | how much the soul's zone values count when steering | 1 |
+| `w_mem` | 0-2 x 0.05 | memory's pull per unit of remembered gain | 1 (0.05) |
+| `w_mood` | 0-2 x | all five of v12's mood weights at once: how often alarm makes it steer, how much alarm pushes it out of its zone and contentment holds it there, how much alarm lengthens its stride and contentment shortens it | 1 |
+| `tau_soul` | 3-3,162 ticks | the soul's forgetting: each zone value fades by `1 - 1/tau_soul` per tick | 1,000 |
+| `learn_soul` | 0.01-1 | how fast the soul's value for the zone it is in moves toward this tick's gain | 0.2 |
+| `tau_mem` | 3-3,162 ticks | how fast a remembered event's pull fades | 100 |
+| `tau_mood` | 3-3,162 ticks | how fast alarm and contentment fade | 30 |
+| `tau_plan` | 3-3,162 ticks (whole ticks) | how long a plan is held | 40 |
+
+The four time genes share one range, `10^(0.5 + 3u)`, so all four start on the same footing:
+uniform draws give a typical starting value of about 100 ticks for every part.
+`learn_soul = 10^(-2 + 2u)`. The weights are `2u` times their base.
+
+- **Starting genes:** the 50 starting critters draw each u uniformly from 0-1, from a gene
+  generator seeded by the seed alone, so the starting genes are the same in both worlds of a
+  seed. Spontaneous spawns draw fresh genes the same way.
+- **Inheritance:** a child copies its parent's genes, then each u gets Gaussian noise (sd
+  0.05), clipped to 0-1 (as v9). All gene draws use the gene generator, never the world's.
+- **Shadow genes:** every critter also carries a shadow copy of all eight. Shadows start
+  from their own draws, are inherited and mutate the same way, and do nothing. A real gene
+  that ends up clearly away from its shadow was moved by selection.
+- **Genes belong to the body.** In the replacement test (below), a copied mind is run with
+  the target's own genes.
+- **Fixed, as in v12:** what each part is and how it is written (the soul learns every tick
+  from the zone it is in; memory keeps the last 20 events with gain above +2 or below -2;
+  alarm and contentment jump halfway to 1 on pain or a meal), the soul's caution (v5's rise
+  and fade), flinching, the pain threshold, plans ending on a flinch or when alarm reaches
+  0.25 during a plan to stay, and DigiSoup's own genome.
+- **A weight of 0 switches its part off:** with `w_soul = 0` every zone looks the same to the
+  soul, so it adds nothing to a choice.
+- **Limits kept from v12:** the steering chance is capped at 1 and a stride never drops below
+  1 px, however large `w_mood` makes alarm's and contentment's effects.
+
+## Phases and measures
+
+Windows of 100 ticks as before. **Phase L (late) is ticks 15,000-19,999**; every gene
+prediction uses it.
+
+Per window, over living critters: the mean of each real gene and of each shadow (in u, and
+the time genes also as log10 ticks), and all of v12's measures (moves driven by a plan,
+steering decisions, decisions memory changed, decisions mood changed, stride changes, alarm
+steers).
+
+## The replacement test (assays)
+
+v12's test, run on the evolved minds in phase L: at ticks **16,250, 17,250, 18,250 and
+19,250**, 8 targets aged 100 or more are picked; for each, the world is deep-copied for every
+run, the target's mind is replaced, and the copy runs 200 ticks. In `restless` those ticks
+fall 250 ticks after a move and the runs end 50 ticks before the next one. D = mean distance
+in px from the original's path (the reference run, chance stream A); every condition runs on
+stream B. Identity per window `I = (D_none - D) / (D_none - D_S+M+L)`, means over seeds.
+
+Runs per target, all in its own body, with its own genes:
+
+| Run | Mind |
+|---|---|
+| `none` | nothing |
+| `S`, `M`, `L`, `S+M`, `S+L`, `M+L` | those parts of its own mind |
+| `S+M+L` | all of its own mind (the ceiling) |
+| `S+M+L_other` | own soul and memory, another critter's whole moment |
+| `S+M+Lmood` | own soul and memory, own mood only |
+| `S+M+Lplan` | own soul and memory, own plan only |
+| `S+M+Lplan+mood_other` | own soul, memory and plan, **another critter's mood** (new) |
+| `S+M+Lmood+plan_other` | own soul, memory and mood, **another critter's plan** (new) |
+
+Plus the reference and the machinery check: 16 runs per target. The other critter is picked at
+random among the living, as in v11 and v12; the borrowed mood is read through the target's
+own genes. Windows as v12: ticks 1-20, 21-50, 51-100, 101-200, and full. "Drift" = (D at
+ticks 191-200 - D at ticks 101-110) / 90, in px per tick: how fast the copy is still straying
+late in the test.
+
+**A live moment:** a target has one if it has a plan, or alarm or contentment of at least
+0.05, at the assay start. Every target's genes are recorded with it.
+
+## Measure checks (read before any prediction)
+
+1. **Machinery:** every `S+M+L` stream-A run equals its reference at every tick.
+2. **A mind matters:** over the full window, `D(none) - D(S+M+L)` is clearly positive.
+   If not, P7-P11 are reported as unreadable.
+3. **Shadows do not tell the worlds apart:** for each shadow gene, `restless - still` in
+   phase L has a 95% CI that includes zero. If any does not, P3 and P4 are flagged as
+   unreliable before any prediction is read.
+4. **Each part is alive.** A part is alive in a world if its weight gene's phase-L mean is at
+   least 0.25 x (an eighth of its range) and removing it from a full mind clearly shifts
+   ticks 1-20 in the assays: `D(M+L) - D(S+M+L)` for the soul, `D(S+L) - D(S+M+L)` for
+   memory, `D(S+M+Lplan) - D(S+M+L)` for the mood. For the plan, which has no weight: plans
+   drive at least 10% of moves in phase L, and `D(S+M+Lmood) - D(S+M+L)` is clearly above 0. If a part is not alive, every prediction that uses its time gene, or its
+   identity, is reported as **"evolved away"**, not as a pass or a fail: its time gene feels
+   no selection once it does nothing, so it drifts like a shadow, and a part that does
+   nothing carries nothing for a reason that is itself the result.
+5. **How often a moment is there:** the share of targets with a live moment is reported. v11
+   failed because its moment was missing from 90% of targets and was read pooled. So P7-P11
+   are scored on **targets with a live moment**, and the pooled result is reported beside
+   them. How often evolution leaves a moment present is a result in its own right, not a
+   flag.
+6. **Selection is acting at all:** in each world, at least one of the eight real genes ends
+   phase L clearly away from its shadow. If none does, P1-P6 for that world are reported as
+   **"no selection seen in 36 generations"**. A gene result that fails because nothing moved
+   is a weak test, not evidence that the line between the parts was my invention.
+
+## Rules
+
+- **Reproduction checks first.**
+  - With every critter's genes set exactly to v12's values (set directly, not through the
+    u mapping, which would not hit them exactly), mutation off and the world `still`, v13
+    must equal v12 for 3,000 ticks with assays at v12's ticks and v12's runs, on seeds 0 and
+    1: every base row and every assay row for the runs both share, against the committed v12
+    explore CSVs. The explore run repeats this check before reporting.
+  - `restless` must equal `still` row for row up to tick 1999.
+  - With assays on, the base run's rows must equal the base run with assays off.
+  - Gene draws never touch the world's random stream: a run whose genes are all set to v12's
+    values but whose gene generator is also drawn from must still equal v12.
+  - A 1e-12 nudge to any value must make each check fail.
+  - Unit checks: each gene changes exactly what it should and nothing else (one critter, one
+    tick, against hand-worked values); a weight of 0 switches its part off; inheritance and
+    mutation stay in 0-1; shadows are inherited and mutated like real genes and change
+    nothing; the restless moves happen at the stated ticks, pick legal zones and restore the
+    old zone's kind; each new run copies or borrows exactly what it says.
+- **Smoke test on seed 9999 only**, blind, to check the code runs and to time it. Rules fixed
+  now: if a seed (both worlds) takes more than 20 minutes on one core, targets drop to 6 per
+  assay time; if more than 30 minutes, runs shorten to 15,000 ticks, with phase L at
+  10,000-14,999 and assays at 11,250, 12,250, 13,250 and 14,250. Decided before explore and
+  logged.
+- **If a run dies out:** spawns go on as in v5, so a world can restart. Runs with no critters
+  in any phase-L window are counted and reported; their genes for those windows are missing,
+  not zero, and assays skip ticks with no eligible target.
+- **Explore on seeds 0-29.** Log any change made after seeing them, before the confirm run.
+- **Confirm once on seeds 9000-9059.** No version has run these. Report the result whatever
+  it is.
+- "Clear" means the paired 95% CI (1.96 x sd / sqrt(n)) excludes zero. Pairs are by seed.
+  Gene measures are per-seed means over phase-L windows. Identity measures pool both worlds
+  of a seed into one per-seed mean; each world is also reported on its own, not scored.
+- **Pre-set reports, not scored:** each gene's mean, real and shadow, every 1,000 ticks, to
+  show whether evolution has settled by phase L; and every identity measure split by world,
+  by plan (stay, go, none) and by mood present or not.
+
+## Predictions
+
+Time genes are compared in log10 ticks. "Real minus shadow" for a comparison between two
+genes means: (real gene A - real gene B) - (shadow A - shadow B), per seed. Shadows start
+from the same spread for every gene, so this is zero unless selection moved one of them.
+
+| | Prediction | Measure | Passes if |
+|---|---|---|---|
+| P1 | Evolution makes the soul slower than the mood | `tau_soul - tau_mood`, real minus shadow, phase L | clearly above 0 in both worlds |
+| P2 | ...and slower than the plan | `tau_soul - tau_plan`, real minus shadow, phase L | clearly above 0 in both worlds |
+| P3 | The soul forgets faster where dangers keep moving | `tau_soul`, restless - still | clearly below 0 |
+| P4 | The soul's pace follows the world more than the mood's does | (`tau_soul` restless - still) - (`tau_mood` restless - still) | clearly below 0 |
+| P5 | Evolution keeps the moment | `w_mood`, real minus shadow, phase L | clearly above 0 in both worlds |
+| P6 | Evolution keeps the soul | `w_soul`, real minus shadow, phase L | clearly above 0 in both worlds |
+| P7 | In the instant the moment carries more than the soul | `D(L) - D(S)`, ticks 1-20 | clearly below 0 |
+| P8 | The soul is still acting after the moment has stopped | `drift(S) - drift(L)` | clearly below 0 |
+| P9 | Its own moment beats another's | `D(S+M+L_other) - D(S+M+L)`, ticks 1-20 | clearly above 0 |
+| P10 | A feeling is individual on its own | `D(S+M+Lplan+mood_other) - D(S+M+L)`, ticks 1-20 | clearly above 0 |
+| P11 | Another's feeling is worse than none | `D(S+M+Lplan+mood_other) - D(S+M+Lplan)`, ticks 1-20 | clearly above 0 |
+
+P7-P11 are scored on targets with a live moment (measure check 5), seeds pooled over both
+worlds.
+
+**How each could fail, and what that would mean:**
+- **P1, P2:** the moment ends up as slow as the soul, or the soul as fast as the moment. Then
+  this world draws no line between "now" and "for good" by itself, and v12's line was mine.
+  A fast soul is possible: its value for the zone it is in already moves at `learn_soul` per
+  tick, so evolution could make the whole soul a short-term thing and leave the long term to
+  inheritance alone.
+- **P3:** the soul's forgetting does not respond to moving dangers. Possible because the
+  blight and the cold zones stay put in both worlds, so knowledge of them never goes stale;
+  or because the inherited blend, not a critter's own forgetting, carries knowledge across
+  the 500-tick moves.
+- **P4:** the mood's pace responds to the moving dangers as much as the soul's does. Then the
+  two parts do not have separate jobs.
+- **P5:** the moment is switched off or weakened. In this world, as built, a moment would not
+  pay. If its weight drifts like its shadow, the moment is neutral.
+- **P6:** the soul is switched off, so the knowledge from the dead stops paying once a
+  critter's own memory and moment can do the job. That would undercut v1-v5.
+- **P7:** with nature setting the strengths, the soul carries as much as the moment in the
+  instant, or more. v12's 0.90 was then a result of my tuning.
+- **P8:** the soul stops acting as soon as the moment does, or the moment keeps acting as long
+  as the soul. That fails the line between "now" and "for good" on behaviour, whatever the
+  genes say.
+- **P9:** a nature-set moment is generic. Possible if evolution makes the moment short and
+  mostly empty.
+- **P10, P11:** a borrowed feeling does little harm, so v12's borrowed-moment result came
+  from the borrowed plan pointing somewhere else. P10 could pass and P11 fail if another's
+  feeling is merely useless rather than misleading.
+
+**My bet, stated before any result:**
+- The soul evolves slower than the moment (P1, P2 pass), because the zones' dangers and food
+  last much longer than a single meal or injury. I am more sure of P1 than P2: plans may
+  evolve long, since a plan to stay in a good zone pays for as long as the zone is good.
+- P3 passes narrowly; P4 is a coin toss, because pain comes from the toxic zones too, so a
+  moving danger may also change how long alarm should last.
+- Both parts are kept (P5, P6), the soul by more.
+- The moment still carries more than the soul in the instant (P7) and stops acting first
+  (P8), but by less than in v12.
+- P9 and P10 pass. I expect P11 to fail: another critter's alarm makes the copy leave a zone
+  it had no reason to leave, but that rarely sends it further off than having no mood does.
