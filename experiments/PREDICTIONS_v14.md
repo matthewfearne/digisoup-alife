@@ -222,3 +222,169 @@ hand.
 - P4 and P8 are a coin toss: memories carry the same kind of place knowledge as the soul, but
   only 20 recent events.
 - P5 fails: the fixed blight and cold zones keep a past life's soul useful even in `restless`.
+
+## Strength gate result (smoke seeds 9999-9996), before explore
+
+Logged 2026-12-26, before any explore seed was run. Seed 9999 took 757 s for both worlds on
+one core; seeds 9998-9996 ran in parallel in 575 s.
+
+Share of 64 rebirths per seed in which removing the part alone from a full rebirth changes the
+path in ticks 1-50, and how far it moves the path away on average:
+
+| Seed | Soul | Memory | Moment |
+|---|---|---|---|
+| 9999 | 22%, +10.0 px, fails | 9%, +9.1 px, fails | 88%, +104.2 px |
+| 9998 | 34%, +15.1 px | 27%, +33.3 px | 81%, +99.9 px |
+| 9997 | 41%, +10.6 px | 17%, +10.7 px, fails | 88%, +67.5 px |
+| 9996 | 42%, +37.5 px | 19%, +7.4 px, fails | 95%, +136.4 px |
+
+Soul fails on 1 of 4 and passes the rule. Moment passes on all four. **Memory fails on 3 of 4,
+so by the rule above I stopped and reported to Matt.** On seeds 9998-9996 check 3 also said
+memory "cannot matter" in either world.
+
+What I found when I looked into it (four seeds, 256 rebirths; the +/- treat rebirths as
+independent, which they are not fully, so this is a diagnosis, not a result):
+- When memory acts, it carries the individual: adding it moves the newborn towards the past
+  life by +24.5 +/- 10.2 px alone, +18.1 +/- 9.9 on top of the soul, +12.1 +/- 6.5 on top of
+  the moment, in ticks 1-50.
+- But it changes the path in only 18-39% of rebirths, even with nothing else passed on.
+- 251 of 256 past lives held exactly 20 events: the cap. **The 20-event cap was my choice in
+  v11 and was never tested or evolved.** Twenty events about a few zones rarely change which
+  neighbouring zone a newborn heads for.
+
+## Amendment: memory size becomes a gene (decided with Matt before explore)
+
+Matt chose to make memory's size an inherited gene rather than run explore with memory marked
+as a weak test. Written before the code changes.
+
+- **New gene `mem_keep`**, the number of events a critter keeps: u in 0-1, size =
+  `round(10 ** (0.5 + 2.5 u))`, so 3 to 1,000 events (56 at u = 0.5; v11's 20 is at u = 0.32).
+  Starting critters and spawns draw u uniformly; children inherit it with mutation sd 0.05,
+  clipped to 0-1, as the other genes. It has a shadow `s_mem_keep` that does nothing. It has
+  its own generator, `random.Random(seed * 3_333_331 + 11)`, so it cannot disturb the mind or
+  channel genes. Like every v13 gene, it has no cost.
+- When a critter's memory is full, the oldest event is dropped, as before. The store keeps a
+  dead critter's whole memory (up to its own size). A newborn receiving memories keeps only
+  the most recent ones that fit in its own size.
+- **Still my design, unchanged:** what counts as an event (a gain or loss beyond v11's
+  `BIG_EVENT`), that memory pulls only towards neighbouring zones, and its pull of 0.05 per
+  unit of gain times the `w_mem` gene.
+- **Reproduction checks:** with `mem_keep` fixed at 20 and its generator not drawn from, v14
+  with channels 1/0/0 must still equal v13 with `dead_1` row for row. Drawing from its
+  generator at every birth, with the size held at 20, must give the same rows. v14 with the
+  size evolving must differ.
+- **New unit checks:** a critter never holds more events than its size, and drops the oldest;
+  a newborn receiving memories keeps the most recent that fit; the store keeps the dead's
+  whole memory; the gene and its shadow are inherited and mutated in 0-1; the shadow changes
+  nothing.
+- **Reported, not scored:** `mem_keep` against its shadow in phase L and every 1,000 ticks,
+  and the mean number of events held at death. Check 5 counts it as one of the genes. No
+  prediction is added or changed. The bet on P4 and P8 above ("only 20 recent events") was
+  written before this amendment and stays as written.
+- **Then:** all checks run again, and the smoke test and strength gate run again on the same
+  seeds 9999-9996 (smoke seeds only; no explore seed has been seen). Same rule: a part that
+  fails on at least two of the four stops the run, and I report to Matt before explore. If
+  memory still fails, the report gives the evolved `mem_keep` against its shadow and the
+  events held at death, to tell "evolution kept memory small" apart from "the test is still
+  weak". The timing rule is unchanged and is judged on seed 9999 alone.
+
+## Checks and smoke test after the amendment (logged before explore)
+
+**Checks, all passing** (seeds 0-1 and the unit seeds; no explore seed used):
+- Reproduction against v13's code with `dead_1`, 8 of 8: with channels 1/0/0 and memory size
+  20, 120 of 120 rows, 7,440 values, 0 mismatches; the same with channel and memory-size draws
+  at every birth; 120 of 120 nudges caught. v14 with channels and size evolving differs (1,369
+  of 1,860 values), and so does v14 with channels 1/0/0 but size evolving (1,012 of 1,860).
+  Every death is in the store (1,640 = v5's 1,640). v13's `dead_100` differs from `dead_1`.
+- Leak, 6 of 6: assays on vs off, 30 rows, 2,340 values, 0 mismatches; 152 of 152 nudges
+  caught; machinery 9 of 9; 81 rebirth rows; every run of a rebirth uses the same past life,
+  other death and parent (17 fields).
+- Units, 16 of 16: the store equals each critter at death (264 minds) and its causes match
+  v5's counts; children receive exactly their channel's share, keeping the most recent events
+  that fit (25 of 404 had to drop older ones); starting critters and spawns get no past life;
+  channel genes (sd 0.0488) and the memory-size gene (sd 0.0474) are inherited with noise in
+  0-1; no critter ever holds more events than its size, and the oldest goes first; the store
+  keeps whole memories (one held 117 events); the size scale maps u 0, 0.32, 0.5, 1 to 3, 20,
+  56, 1,000 events; each channel at 0, 0.37 and 1 passes its share and nothing else; shadows
+  change nothing; each rebirth run installs exactly its parts on the same newborn body. The
+  unit check caught a slip in the amendment text (20 events is at u = 0.32, not 0.38); the
+  text is corrected, the code was right.
+
+**Implementation choices the design did not spell out:**
+- A passed-on moment carries alarm, contentment and the plan; `hurt` (this tick's pain flag)
+  is not passed.
+- `round` is Python's (halves go to even).
+- The rebirth newborn appears at a random angle 0-10 px from its parent; its body draws come
+  from a generator fixed per rebirth, so every run of a rebirth has the same body.
+- `L_other` is any other death in the store, picked at random.
+- In the strength gate, "changes the path" means the run's path on stream B differs from the
+  full rebirth's path on stream B at some point in ticks 1-50.
+- A death on a window's last tick is counted in that window.
+- If machinery (check 1) fails, every rebirth prediction is reported as unreadable.
+
+**Smoke test, seeds 9999-9996.** Seed 9999 took 609 s for both worlds on one core, under the
+20-minute limit, so nothing is scaled back. Strength gate:
+
+| Seed | Soul | Memory | Moment |
+|---|---|---|---|
+| 9999 | 50%, +13.7 px | 9%, +3.1 px, fails | 91%, +67.3 px |
+| 9998 | 50%, +17.9 px | 11%, +10.8 px, fails | 80%, +54.2 px |
+| 9997 | 36%, +16.3 px | 31%, +14.5 px | 89%, +102.3 px |
+| 9996 | 20%, +11.2 px, fails | 30%, +45.5 px | 89%, +189.3 px |
+
+Soul fails on 1 of 4 and passes the rule; moment passes on all four. **Memory fails on 2 of 4
+(9999 and 9998), so by the rule I stopped again and reported to Matt before explore.** On
+9998-9996, check 3 now says memory can matter in both worlds (still +41.3 +/- 40.7 px,
+restless +5.9 +/- 4.8 px); before the amendment it could not.
+
+As the amendment requires, the evolved memory size against its shadow (phase L, events):
+
+| Seed | still: size / shadow | events at death | restless: size / shadow | events at death |
+|---|---|---|---|---|
+| 9999 | 10 / 7 | 9.0 | 26 / 39 | 14.9 |
+| 9998 | 24 / 37 | 13.1 | 10 / 38 | 9.7 |
+| 9997 | 189 / 7 | 57.2 | 224 / 9 | 77.5 |
+| 9996 | 456 / 326 | 128.1 | 198 / 386 | 90.8 |
+
+Memory fails on exactly the two seeds whose lineages ended with small memories (10-26
+events), and passes on the two whose lineages grew large ones (189-456). So the failure is no
+longer my 20-event cap: it follows the size each lineage evolved. Across four seeds there is no
+common direction against the shadow, and chance drift is large (shadows range from 7 to 386),
+so this does not show that evolution keeps memory small. It shows memory size differs from
+lineage to lineage.
+
+Pooled over the 256 rebirths (a diagnosis, as before), adding memory moves the newborn towards
+the past life by +25.7 +/- 11.2 px alone, +30.4 +/- 10.8 on top of the soul, +14.1 +/- 6.8 on
+top of the moment and +18.5 +/- 7.8 on top of both, in ticks 1-50. It changes the path in 20%
+(on top of both) to 46% (alone) of rebirths. Past lives held a median of 27 events (mean 51,
+largest 288).
+
+## Pre-set report added before explore: memory's results split by evolved memory size
+
+Decided with Matt after the smoke test above and before any explore seed was run. Reported,
+not scored; no prediction changes. It is there so that a weak average cannot hide a real
+memory effect in lineages that evolved large memories, or the reverse.
+
+- **Unit:** each seed and world (60 on explore). Its evolved memory size is the mean real
+  `mem_keep` over phase-L windows, in events.
+- **Split:** at the median over all seed-world pairs, into a large-memory half and a
+  small-memory half (the larger 30 and the smaller 30 on explore).
+- **Reported in each half**, as the mean over its pairs with a 95% CI (1.96 x sd / sqrt(n)),
+  each pair's value being the mean over its 32 rebirths:
+  - the evolved memory size and events held at death;
+  - memory's pull towards the past life, `D(without memory) - D(with memory)`, in ticks 1-50
+    and 1-200: alone (`none` vs `M`), on top of the soul (`S` vs `S+M`), on top of the moment
+    (`L` vs `M+L`) and on top of both (`S+L` vs `S+M+L`);
+  - the share of rebirths in which removing memory from a full rebirth changes the path in
+    ticks 1-50 (the strength gate's measure);
+  - P8's measure, energy at tick 200, `M - none`;
+  - `c_mem`, real minus shadow.
+- **Large minus small** for memory's pull on top of both (ticks 1-50 and 1-200), P8's measure
+  and `c_mem` real minus shadow, with CI sqrt(h_large^2 + h_small^2).
+- **Caveat stated now:** the two worlds of a seed share their starting draws, so pairs are not
+  fully independent and the CIs are somewhat too narrow. The split is by an evolved trait, so
+  a difference between halves shows memory matters more where it is large, not that size
+  causes it: lineages that grew large memories may differ in other ways too.
+
+The split was tried on the smoke CSVs only (seeds 9999-9996) to check that it runs; the
+report change touches no simulation code.
