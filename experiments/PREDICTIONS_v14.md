@@ -457,3 +457,69 @@ deaths by tick 200; O7 a past life's moment sends the newborn towards its goal; 
 alone carries more of the past life's path than soul and memory together; O9 memory pulls
 more by tick 200 in the large-memory half; O10 a whole past life neither helps nor harms
 (null). O1-O3 and O10 are null results: they can only say no effect was found.
+
+## Confirm result (held-out seeds 10000-10059, run once)
+
+Run once, as registered: 6,276 s on all cores, 3,816 rebirths. CSVs:
+`results/soul_rebirth_confirm_{assays,windows}_1798277380.csv`. The report re-prints
+identically from the CSVs (250 lines, 0 differences). As designed, the confirm run does not
+repeat the reproduction check against v13 (it passed on explore and the code is unchanged
+since commit `e9a8da3`).
+
+**Measure checks:** all OK. Machinery 3,816 of 3,816; channel shadows do not tell the worlds
+apart; each part clearly can matter in both worlds (removing it from a full rebirth, ticks
+1-50: soul +11 to +17 px, memory +15 to +16 px, moment +113 to +125 px); 91-93% of deaths
+carry a live moment; selection is acting in both worlds (`still`: `w_soul`, `w_mood`,
+`tau_mem`, `tau_mood`, `tau_plan`; `restless`: `tau_mem`, `tau_mood`).
+
+**Strength gate on the confirm seeds (reported only):** the moment passes on all 60 seeds,
+the soul on 36 of 60 and memory on 25 of 60. Same pattern as explore: in a full rebirth the
+passed-on plan steers, which hides the soul and memory from this test, though check 3 says
+both clearly move the newborn on average.
+
+**Predictions: 2 of 8 passed.**
+
+| | Prediction | Explore | Confirm | |
+|---|---|---|---|---|
+| P1 | souls are passed on | FAIL | still +0.053 +/- 0.083; restless +0.040 +/- 0.093 | FAIL |
+| P2 | moments are shut out | FAIL | still +0.053 +/- 0.086; restless +0.004 +/- 0.083 | FAIL |
+| P3 | soul crosses more than the moment | FAIL | still +0.001 +/- 0.115; restless +0.036 +/- 0.131 | FAIL |
+| P4 | soul crosses more than memories | FAIL | still -0.025 +/- 0.124; restless -0.040 +/- 0.128 | FAIL |
+| P5 | soul passed on less where dangers move | FAIL | -0.008 +/- 0.056 | FAIL |
+| P6 | a past life's soul helps a newborn | PASS | +2.77 +/- 2.38 energy | PASS |
+| P7 | a past life's moment harms a newborn | FAIL | -2.50 +/- 2.58 energy | FAIL |
+| P8 | a past life's memories help a newborn | FAIL | +3.45 +/- 1.99 energy | PASS |
+
+**Observations: 10 of 10 held** (O1-O3 channels not selected; O4 `tau_mem` slow in both
+worlds; O5 `tau_mood` fast in `still`; O6 soul lowers deaths by tick 200, -0.024 +/- 0.012;
+O7 moment sends the newborn towards the past life's goal, -104 +/- 10 px; O8 moment alone
+carries more of the path than soul and memory together, -89 +/- 14 px; O9 memory pulls more
+in the large-memory half, +11.0 +/- 9.5 px; O10 a whole past life is fitness-neutral,
+-0.65 +/- 2.65 energy).
+
+**What v14 settles (held on both seed sets):**
+- **Evolution does not choose what crosses death in this world.** No channel moves clearly
+  away from its shadow on either seed set, while other mind genes are clearly selected in
+  the same runs (memory slow, mood fast, as in v13).
+- **A whole past life is fitness-neutral for a newborn** over 200 ticks, on both seed sets.
+- **A past life's soul alone helps a little** (P6 and O6 on both sets: about +3 energy and
+  2 percentage points fewer deaths by tick 200).
+- **The moment carries the person.** On both sets a newborn given a past life's moment heads
+  for that life's goal (about 104-127 px closer than with another death's moment) and
+  follows its path far more than with soul and memory together.
+- **Memory carries some of the person, more where lineages evolved large memories**
+  (association, not cause).
+
+**Not settled:**
+- **Whether memories help a newborn's fitness:** P8 passed on confirm (+3.45 +/- 1.99), not
+  on explore (+1.24 +/- 3.13).
+- **Whether memory's channel is weakly selected:** real - shadow leans upward in three of
+  four world-seed-set cells (confirm still +0.079 +/- 0.081, restless +0.080 +/- 0.087;
+  explore still +0.084 +/- 0.111, restless -0.007), none clear. Pooling the seed sets after
+  the fact is not allowed by the protocol, so this is a lead for a future test, not a result.
+- **Whether the moment harms:** L - none was -2.50 +/- 2.58 on confirm, +0.20 on explore;
+  neither clear.
+
+**Caveats:** fitness is measured only over a newborn's first 200 ticks; a small lifetime
+effect would be missed. 36 generations is short. In a full rebirth the passed-on plan hides
+the soul and memory from the strength gate.
