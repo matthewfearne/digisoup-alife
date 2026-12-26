@@ -614,6 +614,7 @@ def report(base_rows, arows, label, seeds, seconds, ticks, rebirths):
         return
     predictions(pg, sm_all, worlds, flags)
     extras(base_rows, arows, pg, sm_all, sm_world, worlds, ticks)
+    observations(base_rows, arows, pg, sm_all, ticks)
 
 
 def gate(arows, seeds):
@@ -855,14 +856,69 @@ def extras(base_rows, arows, pg, sm_all, sm_world, worlds, ticks):
     memory_split(base_rows, arows, pg, ticks)
 
 
+# Registered after the explore run (seeds 0-29), before the confirm run; checked on confirm.
+OBSERVATIONS = [
+    ("O1", "the soul's channel is not selected: c_soul, real - shadow", "gene", ("c_soul", WORLDS, "null")),
+    ("O2", "memory's channel is not selected: c_mem, real - shadow", "gene", ("c_mem", WORLDS, "null")),
+    ("O3", "the moment's channel is not selected: c_moment, real - shadow", "gene", ("c_moment", WORLDS, "null")),
+    ("O4", "memory is made slow, as in v13: tau_mem, real - shadow (log10 ticks)", "gene",
+     ("tau_mem", WORLDS, "gt")),
+    ("O5", "the mood is made fast where dangers stay put, as in v13: tau_mood, real - shadow (log10 ticks)", "gene",
+     ("tau_mood", ("still",), "lt")),
+    ("O6", "a past life's soul makes a newborn less likely to die by tick 200: died, S - none", "rebirth",
+     ("dead", "S", "none", "lt")),
+    ("O7", "a past life's moment sends the newborn towards the past life's goal: distance, L - L_other (px)",
+     "rebirth", ("goal_d", "L", "L_other", "lt")),
+    ("O8", "the moment alone carries more of the past life's path than soul and memory together: "
+           "D ticks 1-50, L - S+M (px)", "rebirth", ("t1_50", "L", "S+M", "lt")),
+    ("O9", "memory pulls more where lineages evolved large memories: pull on both, ticks 1-200, large - small (px)",
+     "split", ("pull on both, ticks 1-200", "gt")),
+    ("O10", "a whole past life neither helps nor harms a newborn: energy at tick 200, S+M+L - none", "rebirth",
+     ("energy200", "S+M+L", "none", "null")),
+]
+
+
+def observations(base_rows, arows, pg, sm_all, ticks):
+    print("\nOBSERVATIONS from the explore run, checked here (not scored as predictions)")
+    split = memory_split(base_rows, arows, pg, ticks, quiet=True)
+    held = 0
+    for oid, lab, kind, det in OBSERVATIONS:
+        if kind == "gene":
+            g, worlds, rule = det
+            parts, oks = [], []
+            for wd in worlds:
+                d, h, n = ci(gene_diff(pg, wd, g))
+                oks.append(clear(d, h, rule))
+                parts.append(f"{wd} {fmt(d, h)}")
+            ok, text = all(oks), "; ".join(parts)
+        elif kind == "rebirth":
+            m, a, b, rule = det
+            d, h, n = paired(sm_all[m], a, b)
+            ok, text = clear(d, h, rule), fmt(d, h)
+        else:
+            m, rule = det
+            if split is None:
+                ok, text = False, "too few pairs"
+            else:
+                dl, hl, _ = ci(split["large"][m])
+                ds, hs, _ = ci(split["small"][m])
+                d, h = dl - ds, math.sqrt(hl ** 2 + hs ** 2)
+                ok, text = clear(d, h, rule), fmt(d, h)
+        held += ok
+        print(f"  {oid} {lab}: {text} -> {'holds' if ok else 'not clear'}")
+    print(f"\n  {held} of {len(OBSERVATIONS)} observations held.")
+
+
 MEM_PULLS = [("alone", "none", "M"), ("on the soul", "S", "S+M"), ("on the moment", "L", "M+L"),
              ("on both", "S+L", "S+M+L")]
 
 
-def memory_split(base_rows, arows, pg, ticks):
+def memory_split(base_rows, arows, pg, ticks, quiet=False):
     """Pre-set report (PREDICTIONS_v14.md, added before explore): memory's results split at the
-    median of the seed-world pairs' evolved memory size."""
-    print("\nMEMORY BY EVOLVED MEMORY SIZE (pre-set split at the median over seed-world pairs; reported, not scored)")
+    median of the seed-world pairs' evolved memory size. Returns {half: {measure: values}}."""
+    if not quiet:
+        print("\nMEMORY BY EVOLVED MEMORY SIZE (pre-set split at the median over seed-world pairs; "
+              "reported, not scored)")
     lo = ticks - PHASE_LEN
     size, death_epi = {}, {}
     for (s, w), m in pg.items():
@@ -877,8 +933,9 @@ def memory_split(base_rows, arows, pg, ticks):
         acc.setdefault((int(r["seed"]), r["world"]), []).append(r)
     pairs = sorted(k for k in size if k in acc)
     if len(pairs) < 4:
-        print("  too few seed-world pairs to split")
-        return
+        if not quiet:
+            print("  too few seed-world pairs to split")
+        return None
     order = sorted(pairs, key=lambda k: size[k])
     half = len(order) // 2
     groups = {"small": order[:half], "large": order[half:]}
@@ -909,6 +966,8 @@ def memory_split(base_rows, arows, pg, ticks):
                  ("P8 energy at tick 200, M - none", ("p8",)),
                  ("c_mem, real - shadow", ("cmem",))]
     vals = {g: {lab: [pair_value(k, *spec) for k in ks] for lab, spec in measures} for g, ks in groups.items()}
+    if quiet:
+        return vals
     for g, ks in groups.items():
         sizes = [10 ** size[k] for k in ks]
         epis = [death_epi[k] for k in ks if death_epi[k] == death_epi[k]]
@@ -926,6 +985,7 @@ def memory_split(base_rows, arows, pg, ticks):
         print(f"    {lab}: {fmt(dl - ds, math.sqrt(hl ** 2 + hs ** 2))}")
     print("  (pairs from one seed share starting draws, so these CIs are somewhat too narrow; "
           "the split is by an evolved trait, so it shows association, not cause)")
+    return vals
 
 
 def main():

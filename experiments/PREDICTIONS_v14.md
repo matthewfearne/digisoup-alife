@@ -388,3 +388,72 @@ memory effect in lineages that evolved large memories, or the reverse.
 
 The split was tried on the smoke CSVs only (seeds 9999-9996) to check that it runs; the
 report change touches no simulation code.
+
+## Explore result (seeds 0-29)
+
+**A crash first.** The first explore run finished its simulations but crashed in the report's
+pre-set splits (a gene prediction's 3-part setting read as 4 parts) before the CSVs were
+written, so its data was lost. It had printed everything up to that section, and I read the
+end of it (the rebirth tables and what each part does) before fixing the bug. The fix touched
+only the report; the CSVs are now written before the report; the whole report was run on the
+smoke CSVs first (commit `ea7b8ae`). The rerun on the same seeds printed the same 154 lines,
+number for number, so the rerun is the same result, not a second draw.
+
+Reproduction against v13 passed (both checks: 120 rows, 7,440 values, 0 mismatches). 3,076 s
+on all cores. CSVs: `results/soul_rebirth_explore_{assays,windows}_1798252675.csv`. The report
+re-prints identically from the CSVs (193 lines, 0 mismatches).
+
+**Measure checks:** all OK. Machinery 1,920 of 1,920; channel shadows do not tell the worlds
+apart; each part clearly can matter in both worlds (removing it from a full rebirth: soul
++10 to +11 px, memory +10 to +11 px, moment +129 to +135 px in ticks 1-50); 94-95% of deaths
+carry a live moment; selection is acting in both worlds (`tau_mem`, `tau_mood`, `learn_soul`).
+
+**Strength gate on the explore seeds (reported only; the rule applied to smoke seeds):** the
+moment passes on all 30 seeds, the soul on 13 of 30 and memory on 4 of 30. In a full rebirth
+the passed-on plan steers the newborn, so taking away the soul or memory rarely changes its
+path in ticks 1-50, even though on average each clearly moves it.
+
+**Predictions: 1 of 8 passed.**
+
+| | Prediction | Result | |
+|---|---|---|---|
+| P1 | souls are passed on | still -0.057 +/- 0.122; restless +0.025 +/- 0.141 | FAIL |
+| P2 | moments are shut out | still -0.036 +/- 0.120; restless -0.018 +/- 0.115 | FAIL |
+| P3 | soul crosses more than the moment | still -0.022 +/- 0.154; restless +0.043 +/- 0.193 | FAIL |
+| P4 | soul crosses more than memories | still -0.142 +/- 0.160; restless +0.032 +/- 0.186 | FAIL |
+| P5 | soul passed on less where dangers move | +0.037 +/- 0.107 | FAIL |
+| P6 | a past life's soul helps a newborn | +3.37 +/- 3.03 energy | PASS |
+| P7 | a past life's moment harms a newborn | +0.20 +/- 3.68 energy | FAIL |
+| P8 | a past life's memories help a newborn | +1.24 +/- 3.13 energy | FAIL |
+
+**What it shows.**
+- **Evolution does not choose what crosses death in this world.** None of the three channels
+  moves away from its shadow in either world. This is not "no selection at all": in the same
+  runs, memory's pace is made slow and the mood's fast, as in v13. The channels alone feel no
+  selection.
+- **That fits what crossing does to a newborn: very little.** A whole past life (all three
+  parts) changes neither energy at tick 200 (-0.06 +/- 4.28) nor survival. A past life's
+  soul alone helps a little (+3.4 energy, 2.1 +/- 1.5 percentage points fewer deaths by tick
+  200); memories and the moment do nothing measurable to fitness. With effects that small,
+  36 generations of drift swamp them. My bet (P2, P3 and P7 pass) was wrong on all three.
+- **But the moment carries the person.** A newborn given a past life's moment heads for that
+  life's goal (127 +/- 15 px closer to it than with another death's moment) and follows its
+  path far more than with its soul and memory together (D in ticks 1-50: L 71 px, S+M
+  182 px, none 212 px). What makes a newborn act like its past life is overwhelmingly the
+  moment, and it is fitness-neutral: nature neither keeps nor blocks it.
+- **Memory:** in the pre-set split, memory pulls the newborn towards its past life in both
+  halves (alone: +24.6 and +28.9 px in ticks 1-50). By tick 200 it pulls more where lineages
+  evolved large memories (on top of soul and moment, +35.6 vs +20.1 px; large - small
+  +15.5 +/- 14.1, just clear, and an association, not a cause). P8 does not differ between
+  halves.
+- **Caveats:** fitness is measured only over a newborn's first 200 ticks; a small lifetime
+  effect would be missed. 36 generations is short. The two worlds of a seed are not fully
+  independent in the split.
+
+**Observations registered for the confirm run** (not predictions; chosen after seeing explore;
+all ten hold on explore): O1-O3 no channel is selected (null, both worlds); O4 `tau_mem` is
+made slow (both worlds); O5 `tau_mood` is made fast in `still`; O6 a past life's soul lowers
+deaths by tick 200; O7 a past life's moment sends the newborn towards its goal; O8 the moment
+alone carries more of the past life's path than soul and memory together; O9 memory pulls
+more by tick 200 in the large-memory half; O10 a whole past life neither helps nor harms
+(null). O1-O3 and O10 are null results: they can only say no effect was found.
