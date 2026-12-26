@@ -831,8 +831,8 @@ def extras(base_rows, arows, pg, sm_all, sm_world, worlds, ticks):
             continue
         se = seed_means(sub, "energy200")
         sg = seed_means(sub, "goal_d")
-        parts = [f"{pid} {fmt(*paired(se, a, b)[:2])}"
-                 for pid, _, kind, (m, a, b, _), _ in PREDICTIONS if kind == "rebirth"]
+        parts = [f"{pid} {fmt(*paired(se, spec[1], spec[2])[:2])}"
+                 for pid, _, kind, spec, _ in PREDICTIONS if kind == "rebirth"]
         parts.append(f"goal L - L_other {fmt(*paired(sg, 'L', 'L_other')[:2])} px")
         print(f"  {lab} ({nt} rebirths): " + "; ".join(parts))
 
@@ -980,8 +980,6 @@ def main():
             print("Reproduction check failed: no result is reported.")
             return
 
-    report(base_rows, arows, label, seeds, seconds, ticks, args.rebirths)
-
     os.makedirs(args.out, exist_ok=True)
     tag = "smoke" if args.seed_list else ("confirm" if args.confirm else "explore")
     stamp = int(time.time())
@@ -993,7 +991,10 @@ def main():
             writer = csv.DictWriter(f, fieldnames=list(rows[0].keys()))
             writer.writeheader()
             writer.writerows(rows)
-        print(f"\n{name}: {path}")
+        print(f"{name}: {path}")
+    print()
+
+    report(base_rows, arows, label, seeds, seconds, ticks, args.rebirths)
 
 
 if __name__ == "__main__":
